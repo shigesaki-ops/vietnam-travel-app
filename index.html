@@ -1,0 +1,487 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#2c364e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="ベトナム旅行">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<title>ベトナム旅行アプリ</title>
+<style>
+:root{
+  --bg:#2c364e; --bg2:#232c42; --card:#ffffff; --ink:#1d2740; --ink-soft:#4a5878;
+  --on-bg:#f4f2ec; --on-bg-soft:#b9c2d6; --gold:#d9a441; --gold-ink:#241a05;
+  --line:#e3e6ee; --danger:#b3261e;
+}
+*{box-sizing:border-box}
+html{font-size:18px}
+body{margin:0;background:var(--bg);color:var(--on-bg);
+  font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans",Meiryo,sans-serif;
+  font-weight:600;-webkit-text-size-adjust:100%}
+header{padding:calc(14px + env(safe-area-inset-top)) 16px 10px}
+h1{font-size:1.35rem;font-weight:800;margin:0}
+header .sub{font-size:.85rem;color:var(--on-bg-soft);margin-top:2px}
+main{max-width:680px;margin:0 auto;padding:6px 14px calc(96px + env(safe-area-inset-bottom))}
+.card{background:var(--card);color:var(--ink);border-radius:16px;padding:16px;margin-bottom:14px;
+  box-shadow:0 2px 8px rgba(0,0,0,.25)}
+.card h2{font-size:1rem;font-weight:800;margin:0 0 10px;color:var(--ink-soft)}
+label{font-size:.85rem;font-weight:700;color:var(--ink-soft);display:block;margin-bottom:6px}
+input[type=number],input[type=text],select,textarea{
+  width:100%;font-size:1.15rem;font-weight:700;color:var(--ink);
+  border:2px solid var(--line);border-radius:12px;padding:12px;background:#fff;font-family:inherit}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--gold)}
+.dirrow{display:flex;gap:8px;margin-bottom:12px}
+.dirbtn{flex:1;border:2px solid var(--line);background:#fff;color:var(--ink-soft);
+  border-radius:12px;padding:12px;font-size:1.05rem;font-weight:800;cursor:pointer}
+.dirbtn.active{background:var(--gold);border-color:var(--gold);color:var(--gold-ink)}
+.result{background:#fdf6e0;border:2px solid var(--gold);border-radius:14px;padding:14px 16px;margin-top:12px}
+.result .amt{font-size:2rem;font-weight:800;line-height:1.25;overflow-wrap:anywhere}
+.result .cap{font-size:.9rem;font-weight:700;color:var(--ink-soft)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.chip{border:2px solid var(--line);background:#fff;border-radius:999px;padding:8px 14px;
+  font-size:1rem;font-weight:800;color:var(--ink);cursor:pointer}
+.rate-line{font-size:.9rem;font-weight:700;color:var(--ink-soft);line-height:1.6}
+.btn{border:none;border-radius:12px;padding:13px 16px;font-size:1.05rem;font-weight:800;cursor:pointer;font-family:inherit}
+.btn-gold{background:var(--gold);color:var(--gold-ink)}
+.btn-ghost{background:#fff;border:2px solid var(--line);color:var(--ink)}
+.btn-danger{background:#fff;border:2px solid var(--danger);color:var(--danger)}
+.btn-row{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+.toggle-row{display:flex;align-items:center;gap:8px;margin-bottom:12px}
+.toggle-row .tlabel{font-size:1rem;font-weight:800;color:var(--on-bg)}
+.tgl{display:flex;background:var(--bg2);border-radius:999px;padding:4px;gap:4px}
+.tgl button{border:none;background:transparent;color:var(--on-bg-soft);font-size:1rem;font-weight:800;
+  padding:9px 18px;border-radius:999px;cursor:pointer;font-family:inherit}
+.tgl button.active{background:var(--gold);color:var(--gold-ink)}
+.scenes{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.scene{border:2px solid rgba(255,255,255,.35);background:transparent;color:var(--on-bg);
+  border-radius:999px;padding:9px 16px;font-size:1rem;font-weight:800;cursor:pointer;font-family:inherit}
+.scene.active{background:var(--gold);border-color:var(--gold);color:var(--gold-ink)}
+.phrase{background:var(--card);color:var(--ink);border-radius:16px;padding:16px;margin-bottom:12px;
+  box-shadow:0 2px 8px rgba(0,0,0,.25);cursor:pointer;text-align:left;width:100%;font-family:inherit}
+.phrase .ja{font-size:.95rem;font-weight:700;color:var(--ink-soft)}
+.phrase .vi{font-size:1.45rem;font-weight:800;line-height:1.35;margin:4px 0;overflow-wrap:anywhere}
+.phrase .en{font-size:1.05rem;font-weight:700;color:var(--ink)}
+.phrase .note{font-size:.85rem;font-weight:600;color:var(--ink-soft);margin-top:4px}
+.phrase .tools{display:flex;gap:8px;margin-top:10px}
+.phrase .tools button{border:2px solid var(--line);background:#fff;border-radius:10px;
+  padding:7px 14px;font-size:.9rem;font-weight:800;color:var(--ink);cursor:pointer;font-family:inherit}
+.addbtn{width:100%;margin:4px 0 16px}
+#show{display:none;position:fixed;inset:0;background:var(--gold);color:var(--gold-ink);z-index:50;
+  padding:calc(24px + env(safe-area-inset-top)) 22px calc(24px + env(safe-area-inset-bottom));
+  flex-direction:column;align-items:center;justify-content:center;text-align:center}
+#show.open{display:flex}
+#show .big{font-size:clamp(2rem,9vw,3.4rem);font-weight:800;line-height:1.35;overflow-wrap:anywhere}
+#show .mid{font-size:1.4rem;font-weight:800;margin-top:26px;overflow-wrap:anywhere}
+#show .small{font-size:1.1rem;font-weight:700;margin-top:14px;opacity:.75}
+#show .srow{display:flex;gap:10px;margin-top:38px}
+#show button{font-size:1.1rem;padding:14px 26px}
+#form{display:none}
+#form.open{display:block}
+.msg{font-size:.9rem;font-weight:700;margin-top:8px;min-height:1.2em}
+.msg.err{color:var(--danger)} .msg.ok{color:#1d7a3a}
+nav{position:fixed;left:0;right:0;bottom:0;background:var(--bg2);
+  border-top:1px solid rgba(255,255,255,.14);display:flex;
+  padding-bottom:env(safe-area-inset-bottom);z-index:40}
+nav button{flex:1;background:none;border:none;color:var(--on-bg-soft);
+  font-size:1.1rem;font-weight:800;padding:16px 0 14px;cursor:pointer;font-family:inherit}
+nav button.active{color:var(--gold)}
+.view{display:none}.view.active{display:block}
+</style>
+</head>
+<body>
+<header>
+  <h1>🇻🇳 ベトナム旅行アプリ</h1>
+  <div class="sub">ドン⇔円の換算と、シーン別の会話フレーズ</div>
+</header>
+<main>
+  <!-- ===== 換算 ===== -->
+  <section id="view-convert" class="view active">
+    <div class="card">
+      <div class="dirrow">
+        <button class="dirbtn active" id="dir-vnd" type="button">ドン → 円</button>
+        <button class="dirbtn" id="dir-jpy" type="button">円 → ドン</button>
+      </div>
+      <label id="amount-label" for="amount">金額（ドン）</label>
+      <input type="number" id="amount" inputmode="numeric" placeholder="0">
+      <div class="chips" id="chips"></div>
+      <div class="result">
+        <div class="cap" id="result-cap">円に換算すると</div>
+        <div class="amt" id="result">¥0</div>
+      </div>
+    </div>
+    <div class="card">
+      <h2>為替レート</h2>
+      <div class="rate-line" id="rate-line">読み込み中…</div>
+      <div class="btn-row">
+        <button class="btn btn-ghost" id="rate-refresh" type="button">最新レートを取得</button>
+      </div>
+      <div style="margin-top:14px">
+        <label for="manual-rate">手動レート（1円＝◯ドン）※両替所レート用</label>
+        <input type="number" id="manual-rate" inputmode="decimal" placeholder="例：160">
+        <div class="btn-row">
+          <button class="btn btn-gold" id="manual-save" type="button">手動レートを使う</button>
+          <button class="btn btn-ghost" id="manual-clear" type="button">自動レートに戻す</button>
+        </div>
+        <div class="msg" id="rate-msg"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== フレーズ ===== -->
+  <section id="view-phrases" class="view">
+    <div class="toggle-row">
+      <span class="tlabel">読み上げ：</span>
+      <div class="tgl">
+        <button id="lang-vi" type="button">ベトナム語</button>
+        <button id="lang-en" type="button">英語</button>
+      </div>
+    </div>
+    <div class="scenes" id="scenes"></div>
+    <div id="phrase-list"></div>
+    <button class="btn btn-gold addbtn" id="add-open" type="button">＋ フレーズを追加</button>
+    <div class="card" id="form">
+      <h2 id="form-title">フレーズを追加</h2>
+      <label for="f-scene">シーン</label>
+      <input type="text" id="f-scene" list="scene-list" placeholder="例：食事">
+      <datalist id="scene-list"></datalist>
+      <div style="margin-top:12px">
+        <label for="f-ja">日本語</label>
+        <input type="text" id="f-ja" placeholder="例：チェックアウトを1時間遅らせてください">
+      </div>
+      <div style="margin-top:12px">
+        <label for="f-vi">ベトナム語（自動で翻訳されます）</label>
+        <textarea id="f-vi" rows="2"></textarea>
+      </div>
+      <div style="margin-top:12px">
+        <label for="f-en">英語（自動で翻訳されます）</label>
+        <textarea id="f-en" rows="2"></textarea>
+      </div>
+      <div style="margin-top:12px">
+        <label for="f-note">メモ（任意）</label>
+        <input type="text" id="f-note">
+      </div>
+      <div class="msg" id="form-msg"></div>
+      <div class="btn-row">
+        <button class="btn btn-gold" id="form-save" type="button">保存する</button>
+        <button class="btn btn-ghost" id="form-translate" type="button">今すぐ翻訳する</button>
+        <button class="btn btn-ghost" id="form-cancel" type="button">キャンセル</button>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- ===== 全画面表示 ===== -->
+<div id="show">
+  <div class="big" id="show-big"></div>
+  <div class="mid" id="show-mid"></div>
+  <div class="small" id="show-small"></div>
+  <div class="srow">
+    <button class="btn btn-ghost" id="show-replay" type="button">🔊 もう一度聞く</button>
+    <button class="btn btn-ghost" id="show-close" type="button">閉じる</button>
+  </div>
+</div>
+
+<nav>
+  <button id="tab-convert" class="active" type="button">💱 換算</button>
+  <button id="tab-phrases" type="button">💬 会話フレーズ</button>
+</nav>
+
+<script>
+"use strict";
+/* ---------- フレーズ初期データ（Museアプリと同じ37件） ---------- */
+const STARTER = [
+["基本","こんにちは","Xin chào","Hello",""],
+["基本","ありがとうございます","Cảm ơn bạn","Thank you",""],
+["基本","すみません","Xin lỗi","Excuse me / I'm sorry",""],
+["基本","はい","Vâng","Yes","丁寧な「はい」"],
+["基本","いいえ","Không","No",""],
+["基本","さようなら","Tạm biệt","Goodbye",""],
+["基本","トイレはどこですか？","Nhà vệ sinh ở đâu?","Where is the toilet?",""],
+["空港・移動","空港までお願いします","Cho tôi đến sân bay","To the airport, please",""],
+["空港・移動","このホテルまでお願いします","Cho tôi đến khách sạn này","To this hotel, please","ホテルの住所を見せながら"],
+["空港・移動","ここで止めてください","Dừng ở đây","Please stop here",""],
+["空港・移動","メーターを使ってください","Xin bật đồng hồ tính tiền","Please use the meter",""],
+["空港・移動","まっすぐ行ってください","Đi thẳng","Go straight",""],
+["ホテル","チェックインをお願いします","Tôi muốn nhận phòng","I'd like to check in",""],
+["ホテル","予約しています","Tôi đã đặt phòng","I have a reservation",""],
+["ホテル","朝食は何時からですか？","Bữa sáng bắt đầu lúc mấy giờ?","What time does breakfast start?",""],
+["ホテル","タオルをもう1枚ください","Cho tôi thêm một cái khăn tắm","One more towel, please",""],
+["ホテル","エアコンが効きません","Điều hòa trong phòng không hoạt động","The air conditioner doesn't work",""],
+["ホテル","チェックアウトをお願いします","Tôi muốn trả phòng","I'd like to check out",""],
+["食事","メニューをください","Cho tôi xem thực đơn","The menu, please",""],
+["食事","これをください","Cho tôi món này","This one, please","指さしながら"],
+["食事","水をください","Cho tôi nước","Water, please",""],
+["食事","辛くしないでください","Không cay, làm ơn","Not spicy, please",""],
+["食事","パクチー抜きでお願いします","Không rau mùi, làm ơn","No coriander, please",""],
+["食事","お会計をお願いします","Tính tiền, làm ơn","The bill, please",""],
+["食事","とても美味しかったです","Rất ngon!","It was delicious!",""],
+["買い物","いくらですか？","Cái này bao nhiêu tiền?","How much is this?",""],
+["買い物","高すぎます","Đắt quá","Too expensive",""],
+["買い物","安くしてください","Giảm giá được không?","Can you give me a discount?",""],
+["買い物","見ているだけです","Tôi chỉ xem thôi","I'm just looking",""],
+["買い物","袋をください","Cho tôi một cái túi","A bag, please",""],
+["買い物","カードで払えますか？","Tôi trả bằng thẻ được không?","Can I pay by card?",""],
+["緊急・その他","助けてください","Cứu tôi với!","Help!",""],
+["緊急・その他","病院へ連れて行ってください","Đưa tôi đến bệnh viện","Take me to a hospital",""],
+["緊急・その他","気分が悪いです","Tôi cảm thấy không khỏe","I feel sick",""],
+["緊急・その他","警察を呼んでください","Gọi cảnh sát giúp tôi","Please call the police",""],
+["緊急・その他","日本大使館に連絡したいです","Tôi muốn liên lạc với Đại sứ quán Nhật Bản","I want to contact the Japanese Embassy",""],
+["緊急・その他","わかりません","Tôi không hiểu","I don't understand",""]
+];
+const SCENE_ORDER = ["基本","空港・移動","ホテル","食事","買い物","緊急・その他"];
+
+/* ---------- 状態 ---------- */
+const store = {
+  get(k, d){ try{ const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; }catch(e){ return d; } },
+  set(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
+};
+let phrases = store.get("vt.phrases", null);
+if(!phrases){
+  phrases = STARTER.map((a,i)=>({id:i+1, scene:a[0], ja:a[1], vi:a[2], en:a[3], note:a[4]}));
+  store.set("vt.phrases", phrases);
+}
+let speechLang = store.get("vt.lang", "vi");
+let curScene = "すべて";
+let editingId = null;
+
+/* ---------- タブ ---------- */
+const $ = id => document.getElementById(id);
+function switchTab(name){
+  $("view-convert").classList.toggle("active", name==="convert");
+  $("view-phrases").classList.toggle("active", name==="phrases");
+  $("tab-convert").classList.toggle("active", name==="convert");
+  $("tab-phrases").classList.toggle("active", name==="phrases");
+}
+$("tab-convert").onclick = ()=>switchTab("convert");
+$("tab-phrases").onclick = ()=>switchTab("phrases");
+
+/* ---------- 換算 ---------- */
+let dir = "vnd"; // vnd: ドン→円 / jpy: 円→ドン
+let liveRate = store.get("vt.liveRate", {vndPerJpy:161.9, updated:""});
+let manualRate = store.get("vt.manualRate", null); // 1円=◯ドン
+function vndPerJpy(){ return manualRate || liveRate.vndPerJpy; }
+function fmt(n){ return Math.round(n).toLocaleString("ja-JP"); }
+function renderRate(){
+  const src = manualRate ? "手動レート使用中" : "自動レート";
+  $("rate-line").textContent = "1円 ＝ " + vndPerJpy().toLocaleString("ja-JP",{maximumFractionDigits:2}) + "ドン（" + src + (liveRate.updated ? "／取得：" + liveRate.updated : "") + "）";
+}
+function renderConvert(){
+  const raw = parseFloat($("amount").value);
+  const chips = $("chips"); chips.innerHTML = "";
+  const vals = dir==="vnd" ? [10000,50000,100000,500000,1000000] : [100,500,1000,5000,10000];
+  vals.forEach(v=>{
+    const b = document.createElement("button");
+    b.className = "chip"; b.type = "button"; b.textContent = fmt(v);
+    b.onclick = ()=>{ $("amount").value = v; renderConvert(); };
+    chips.appendChild(b);
+  });
+  $("amount-label").textContent = dir==="vnd" ? "金額（ドン）" : "金額（円）";
+  $("result-cap").textContent = dir==="vnd" ? "円に換算すると" : "ドンに換算すると";
+  if(isNaN(raw)){ $("result").textContent = dir==="vnd" ? "¥0" : "0 ₫"; return; }
+  if(dir==="vnd") $("result").textContent = "¥" + fmt(raw / vndPerJpy());
+  else $("result").textContent = fmt(raw * vndPerJpy()) + " ₫";
+}
+function setDir(d){
+  dir = d;
+  $("dir-vnd").classList.toggle("active", d==="vnd");
+  $("dir-jpy").classList.toggle("active", d==="jpy");
+  renderConvert();
+}
+$("dir-vnd").onclick = ()=>setDir("vnd");
+$("dir-jpy").onclick = ()=>setDir("jpy");
+$("amount").addEventListener("input", renderConvert);
+async function fetchRate(){
+  $("rate-msg").textContent = "";
+  try{
+    const r = await fetch("https://open.er-api.com/v6/latest/JPY");
+    const j = await r.json();
+    if(j && j.rates && j.rates.VND){
+      liveRate = {vndPerJpy:j.rates.VND, updated:new Date().toLocaleDateString("ja-JP")};
+      store.set("vt.liveRate", liveRate);
+      renderRate(); renderConvert();
+      $("rate-msg").className = "msg ok"; $("rate-msg").textContent = "最新レートを取得しました。";
+    } else throw new Error("bad");
+  }catch(e){
+    $("rate-msg").className = "msg err"; $("rate-msg").textContent = "取得できませんでした。前回のレートを使います。";
+  }
+}
+$("rate-refresh").onclick = fetchRate;
+$("manual-save").onclick = ()=>{
+  const v = parseFloat($("manual-rate").value);
+  if(isNaN(v) || v<=0){ $("rate-msg").className="msg err"; $("rate-msg").textContent="正しいレートを入れてください。"; return; }
+  manualRate = v; store.set("vt.manualRate", v);
+  renderRate(); renderConvert();
+  $("rate-msg").className="msg ok"; $("rate-msg").textContent="手動レートを設定しました。";
+};
+$("manual-clear").onclick = ()=>{
+  manualRate = null; store.set("vt.manualRate", null); $("manual-rate").value = "";
+  renderRate(); renderConvert();
+  $("rate-msg").className="msg ok"; $("rate-msg").textContent="自動レートに戻しました。";
+};
+renderRate(); renderConvert();
+
+/* ---------- 読み上げ ---------- */
+function speak(text, lang){
+  if(!("speechSynthesis" in window) || !text) return;
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = lang==="vi" ? "vi-VN" : "en-US";
+  const vs = speechSynthesis.getVoices().filter(v=>v.lang && v.lang.replace("_","-").startsWith(u.lang.slice(0,2)));
+  if(vs.length) u.voice = vs[0];
+  u.rate = 0.92;
+  speechSynthesis.speak(u);
+}
+function renderLangToggle(){
+  $("lang-vi").classList.toggle("active", speechLang==="vi");
+  $("lang-en").classList.toggle("active", speechLang==="en");
+}
+$("lang-vi").onclick = ()=>{ speechLang="vi"; store.set("vt.lang","vi"); renderLangToggle(); };
+$("lang-en").onclick = ()=>{ speechLang="en"; store.set("vt.lang","en"); renderLangToggle(); };
+renderLangToggle();
+
+/* ---------- フレーズ一覧 ---------- */
+function sceneNames(){
+  const names = [];
+  SCENE_ORDER.forEach(s=>{ if(phrases.some(p=>p.scene===s)) names.push(s); });
+  phrases.forEach(p=>{ if(!names.includes(p.scene)) names.push(p.scene); });
+  return names;
+}
+function renderScenes(){
+  const wrap = $("scenes"); wrap.innerHTML = "";
+  ["すべて", ...sceneNames()].forEach(name=>{
+    const b = document.createElement("button");
+    b.className = "scene" + (curScene===name ? " active" : "");
+    b.type = "button"; b.textContent = name;
+    b.onclick = ()=>{ curScene = name; renderScenes(); renderPhrases(); };
+    wrap.appendChild(b);
+  });
+  const dl = $("scene-list"); dl.innerHTML = "";
+  sceneNames().forEach(name=>{
+    const o = document.createElement("option"); o.value = name; dl.appendChild(o);
+  });
+}
+function renderPhrases(){
+  const list = $("phrase-list"); list.innerHTML = "";
+  const items = phrases.filter(p=>curScene==="すべて" || p.scene===curScene);
+  if(!items.length){
+    const d = document.createElement("div");
+    d.style.cssText = "font-weight:700;color:var(--on-bg-soft);padding:8px 2px";
+    d.textContent = "このシーンのフレーズはまだありません。";
+    list.appendChild(d); return;
+  }
+  items.forEach(p=>{
+    const card = document.createElement("div");
+    card.className = "phrase";
+    const ja = document.createElement("div"); ja.className="ja"; ja.textContent = p.ja;
+    const vi = document.createElement("div"); vi.className="vi"; vi.textContent = p.vi;
+    card.appendChild(ja); card.appendChild(vi);
+    if(p.en){ const en = document.createElement("div"); en.className="en"; en.textContent = p.en; card.appendChild(en); }
+    if(p.note){ const nt = document.createElement("div"); nt.className="note"; nt.textContent = p.note; card.appendChild(nt); }
+    const tools = document.createElement("div"); tools.className="tools";
+    const eb = document.createElement("button"); eb.type="button"; eb.textContent="編集";
+    eb.onclick = e=>{ e.stopPropagation(); openForm(p); };
+    const db = document.createElement("button"); db.type="button"; db.textContent="削除";
+    db.onclick = e=>{
+      e.stopPropagation();
+      if(confirm("このフレーズを削除しますか？")){
+        phrases = phrases.filter(x=>x.id!==p.id);
+        store.set("vt.phrases", phrases); renderScenes(); renderPhrases();
+      }
+    };
+    tools.appendChild(eb); tools.appendChild(db); card.appendChild(tools);
+    card.onclick = ()=>openShow(p);
+    list.appendChild(card);
+  });
+}
+let currentShow = null;
+function openShow(p){
+  currentShow = p;
+  const main = speechLang==="vi" ? (p.vi || p.en) : (p.en || p.vi);
+  const sub  = speechLang==="vi" ? p.en : p.vi;
+  $("show-big").textContent = main || "";
+  $("show-mid").textContent = sub || "";
+  $("show-small").textContent = p.ja || "";
+  $("show").classList.add("open");
+  speak(main, speechLang==="vi" ? (p.vi ? "vi" : "en") : (p.en ? "en" : "vi"));
+}
+$("show-replay").onclick = ()=>{
+  if(!currentShow) return;
+  const main = speechLang==="vi" ? (currentShow.vi || currentShow.en) : (currentShow.en || currentShow.vi);
+  speak(main, speechLang==="vi" ? (currentShow.vi ? "vi" : "en") : (currentShow.en ? "en" : "vi"));
+};
+$("show-close").onclick = ()=>{ $("show").classList.remove("open"); if("speechSynthesis" in window) speechSynthesis.cancel(); };
+renderScenes(); renderPhrases();
+
+/* ---------- 追加・編集フォーム＋自動翻訳 ---------- */
+let transTimer = null, viTouched = false, enTouched = false;
+$("f-vi").addEventListener("input", ()=>{ viTouched = true; });
+$("f-en").addEventListener("input", ()=>{ enTouched = true; });
+async function translateOne(text, pair){
+  const r = await fetch("https://api.mymemory.translated.net/get?q=" + encodeURIComponent(text) + "&langpair=" + pair);
+  const j = await r.json();
+  if(j && j.responseData && j.responseData.translatedText) return j.responseData.translatedText;
+  throw new Error("translate");
+}
+async function autoTranslate(manual){
+  const ja = $("f-ja").value.trim();
+  const msg = $("form-msg");
+  if(!ja){ if(manual){ msg.className="msg err"; msg.textContent="先に日本語を入力してください。"; } return false; }
+  msg.className="msg"; msg.textContent="翻訳中…";
+  let ok = true;
+  try{
+    if(!viTouched || !$("f-vi").value.trim()){ $("f-vi").value = await translateOne(ja, "ja|vi"); }
+    if(!enTouched || !$("f-en").value.trim()){ $("f-en").value = await translateOne(ja, "ja|en"); }
+  }catch(e){ ok = false; }
+  if(ok){ msg.className="msg ok"; msg.textContent="翻訳しました。"; }
+  else { msg.className="msg err"; msg.textContent="自動翻訳できませんでした。手で入力してください。"; }
+  return ok;
+}
+$("f-ja").addEventListener("input", ()=>{
+  clearTimeout(transTimer);
+  transTimer = setTimeout(()=>autoTranslate(false), 900);
+});
+$("form-translate").onclick = ()=>autoTranslate(true);
+function openForm(p){
+  editingId = p ? p.id : null;
+  $("form-title").textContent = p ? "フレーズを編集" : "フレーズを追加";
+  $("f-scene").value = p ? p.scene : (curScene!=="すべて" ? curScene : "");
+  $("f-ja").value = p ? p.ja : "";
+  $("f-vi").value = p ? p.vi : "";
+  $("f-en").value = p ? (p.en||"") : "";
+  $("f-note").value = p ? (p.note||"") : "";
+  viTouched = false; enTouched = false;
+  $("form-msg").textContent = "";
+  $("form").classList.add("open");
+  $("form").scrollIntoView({behavior:"smooth"});
+}
+$("add-open").onclick = ()=>openForm(null);
+$("form-cancel").onclick = ()=>{ $("form").classList.remove("open"); editingId = null; };
+$("form-save").onclick = async ()=>{
+  const scene = $("f-scene").value.trim(), ja = $("f-ja").value.trim();
+  const msg = $("form-msg");
+  if(!scene || !ja){ msg.className="msg err"; msg.textContent="シーンと日本語は必須です。"; return; }
+  if(!$("f-vi").value.trim() && !$("f-en").value.trim()){ await autoTranslate(false); }
+  const data = {scene, ja, vi:$("f-vi").value.trim(), en:$("f-en").value.trim(), note:$("f-note").value.trim()};
+  if(!data.vi && !data.en){ msg.className="msg err"; msg.textContent="ベトナム語か英語のどちらかは必要です。"; return; }
+  if(editingId){
+    const p = phrases.find(x=>x.id===editingId);
+    if(p) Object.assign(p, data);
+  }else{
+    const nid = phrases.reduce((m,x)=>Math.max(m,x.id),0) + 1;
+    phrases.push({id:nid, ...data});
+  }
+  store.set("vt.phrases", phrases);
+  $("form").classList.remove("open"); editingId = null;
+  renderScenes(); renderPhrases();
+};
+
+/* ---------- オフライン用 Service Worker ---------- */
+if("serviceWorker" in navigator){
+  navigator.serviceWorker.register("sw.js").catch(()=>{});
+}
+</script>
+</body>
+</html>
