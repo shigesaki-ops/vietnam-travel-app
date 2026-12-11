@@ -82,6 +82,18 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--gold)}
 #form.open{display:block}
 .msg{font-size:.9rem;font-weight:700;margin-top:8px;min-height:1.2em}
 .msg.err{color:var(--danger)} .msg.ok{color:#1d7a3a}
+.pack-progress{font-size:1.05rem;font-weight:800;color:var(--on-bg);margin:2px 2px 12px;line-height:1.6}
+.pack-bar{height:12px;background:var(--bg2);border-radius:999px;overflow:hidden;margin-bottom:14px}
+.pack-bar>div{height:100%;background:var(--gold);border-radius:999px;transition:width .25s}
+.pack-head{font-size:1.15rem;font-weight:800;color:var(--gold);margin:18px 2px 10px}
+.pack-item{display:flex;align-items:flex-start;gap:12px;background:var(--card);color:var(--ink);
+  border-radius:16px;padding:14px 16px;margin-bottom:10px;box-shadow:0 2px 8px rgba(0,0,0,.25);cursor:pointer}
+.pack-item input[type=checkbox]{width:30px;height:30px;flex:0 0 auto;margin:2px 0 0;accent-color:var(--gold)}
+.pack-item .pname{flex:1;font-size:1.1rem;font-weight:800;line-height:1.45;overflow-wrap:anywhere}
+.pack-item .pnote{display:block;font-size:.88rem;font-weight:600;color:var(--ink-soft);margin-top:2px}
+.pack-item.done .pname{color:var(--ink-soft);text-decoration:line-through}
+.pack-item .pdel{border:2px solid var(--line);background:#fff;border-radius:10px;flex:0 0 auto;
+  padding:7px 12px;font-size:.9rem;font-weight:800;color:var(--ink);cursor:pointer;font-family:inherit}
 nav{position:fixed;left:0;right:0;bottom:0;background:var(--bg2);
   border-top:1px solid rgba(255,255,255,.14);display:flex;
   padding-bottom:env(safe-area-inset-bottom);z-index:40}
@@ -94,7 +106,7 @@ nav button.active{color:var(--gold)}
 <body>
 <header>
   <h1>🇻🇳 ベトナム旅行アプリ</h1>
-  <div class="sub">ドン⇔円の換算と、シーン別の会話フレーズ</div>
+  <div class="sub">ドン⇔円の換算、シーン別の会話フレーズ、持ち物チェックリスト</div>
 </header>
 <main>
   <!-- ===== 換算 ===== -->
@@ -171,6 +183,40 @@ nav button.active{color:var(--gold)}
       </div>
     </div>
   </section>
+
+  <!-- ===== 持ち物 ===== -->
+  <section id="view-pack" class="view">
+    <div class="pack-progress" id="pack-progress"></div>
+    <div class="pack-bar"><div id="pack-bar-fill" style="width:0%"></div></div>
+    <div class="scenes" id="pack-filter"></div>
+    <div id="pack-list"></div>
+    <button class="btn btn-gold addbtn" id="pack-add-open" type="button">＋ 持ち物を追加</button>
+    <div class="card" id="pack-form" style="display:none">
+      <h2>持ち物を追加</h2>
+      <label for="pk-name">品名</label>
+      <input type="text" id="pk-name" placeholder="例：変換プラグ">
+      <div style="margin-top:12px">
+        <label>入れる場所</label>
+        <div class="dirrow" style="margin-bottom:0">
+          <button class="dirbtn active" id="pk-bag-suit" type="button">🧳 スーツケース</button>
+          <button class="dirbtn" id="pk-bag-back" type="button">🎒 リュック</button>
+        </div>
+      </div>
+      <div style="margin-top:12px">
+        <label for="pk-note">メモ（任意）</label>
+        <input type="text" id="pk-note">
+      </div>
+      <div class="msg" id="pack-form-msg"></div>
+      <div class="btn-row">
+        <button class="btn btn-gold" id="pack-form-save" type="button">追加する</button>
+        <button class="btn btn-ghost" id="pack-form-cancel" type="button">キャンセル</button>
+      </div>
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-ghost" id="pack-reset" type="button">チェックを全部外す</button>
+      <button class="btn btn-ghost" id="pack-restore" type="button">初期リストに戻す</button>
+    </div>
+  </section>
 </main>
 
 <!-- ===== 全画面表示 ===== -->
@@ -186,7 +232,8 @@ nav button.active{color:var(--gold)}
 
 <nav>
   <button id="tab-convert" class="active" type="button">💱 換算</button>
-  <button id="tab-phrases" type="button">💬 会話フレーズ</button>
+  <button id="tab-phrases" type="button">💬 フレーズ</button>
+  <button id="tab-pack" type="button">🧳 持ち物</button>
 </nav>
 
 <script>
@@ -252,11 +299,14 @@ const $ = id => document.getElementById(id);
 function switchTab(name){
   $("view-convert").classList.toggle("active", name==="convert");
   $("view-phrases").classList.toggle("active", name==="phrases");
+  $("view-pack").classList.toggle("active", name==="pack");
   $("tab-convert").classList.toggle("active", name==="convert");
   $("tab-phrases").classList.toggle("active", name==="phrases");
+  $("tab-pack").classList.toggle("active", name==="pack");
 }
 $("tab-convert").onclick = ()=>switchTab("convert");
 $("tab-phrases").onclick = ()=>switchTab("phrases");
+$("tab-pack").onclick = ()=>switchTab("pack");
 
 /* ---------- 換算 ---------- */
 let dir = "vnd"; // vnd: ドン→円 / jpy: 円→ドン
@@ -477,6 +527,146 @@ $("form-save").onclick = async ()=>{
   $("form").classList.remove("open"); editingId = null;
   renderScenes(); renderPhrases();
 };
+
+/* ---------- 持ち物チェックリスト ---------- */
+/* [入れる場所, 品名, メモ] suit=スーツケース（預け荷物）/ back=リュック（機内持ち込み） */
+const PACK_STARTER = [
+["suit","防寒の上着","薄手ダウン／フリース＋撥水ジャケット。深夜便のときは機内へ"],
+["suit","長袖シャツ・カットソー ×3","速乾素材だと洗って回せる"],
+["suit","長ズボン ×2",""],
+["suit","下着・靴下 ×4日分",""],
+["suit","パジャマ",""],
+["suit","歩きやすい靴","石畳と雨で滑りやすいので防水・滑りにくいもの"],
+["suit","日焼け止め","曇りでも紫外線は強め"],
+["suit","虫よけ","夕方の湖畔用"],
+["suit","圧縮袋・洗濯ネット","帰りの荷物整理用"],
+["suit","お土産用 折りたたみバッグ","預入20kg、お土産用に5kg以上あけておく"],
+["back","パスポート","残存期間6か月以上あるか事前確認"],
+["back","航空券・バス・ホテルの予約控え","スマホ＋紙1部"],
+["back","現金＋クレジットカード","小額紙幣を多めに。屋台・食堂は現金のみが多い"],
+["back","スマホ充電器","ベトナムはAタイプが多く変換プラグは基本不要。電圧220V対応を確認"],
+["back","モバイルバッテリー","機内持ち込み必須（預け荷物には入れられない）"],
+["back","常備薬・絆創膏・酔い止め",""],
+["back","ウェットティッシュ・ポケットティッシュ","食堂用"],
+["back","折りたたみ傘","2月のハノイは霧雨が多い"],
+["back","ネックピロー・アイマスク・耳栓","深夜便セット（2/23 1:40発）"],
+["back","着替え1組（下着・シャツ）","預け荷物にトラブルがあっても困らないように"],
+["back","歯ブラシ・洗顔シート・リップクリーム","機内は乾燥する"],
+["back","軽食と水","空港で購入"],
+["back","暇つぶし（動画・本）","事前にダウンロードしておく"]
+];
+const BAGS = [
+  {key:"suit", label:"🧳 スーツケース（預け荷物）"},
+  {key:"back", label:"🎒 リュック（機内持ち込み）"}
+];
+function packStarterItems(){
+  return PACK_STARTER.map((a,i)=>({id:i+1, bag:a[0], name:a[1], note:a[2], done:false}));
+}
+let packing = store.get("vt.packing", null);
+if(!packing){
+  packing = packStarterItems();
+  store.set("vt.packing", packing);
+}
+let packFilter = "all"; // all / suit / back
+let packAddBag = "suit";
+function savePacking(){ store.set("vt.packing", packing); }
+function renderPackFilter(){
+  const wrap = $("pack-filter"); wrap.innerHTML = "";
+  [{key:"all",label:"すべて"}, ...BAGS].forEach(b=>{
+    const btn = document.createElement("button");
+    btn.className = "scene" + (packFilter===b.key ? " active" : "");
+    btn.type = "button"; btn.textContent = b.label;
+    btn.onclick = ()=>{ packFilter = b.key; renderPackFilter(); renderPacking(); };
+    wrap.appendChild(btn);
+  });
+}
+function renderPacking(){
+  const total = packing.length;
+  const done = packing.filter(x=>x.done).length;
+  const per = BAGS.map(b=>{
+    const items = packing.filter(x=>x.bag===b.key);
+    return b.label + " " + items.filter(x=>x.done).length + "/" + items.length + "件";
+  }).join("　");
+  $("pack-progress").textContent = "詰めたもの " + done + " / " + total + "件　" + per;
+  $("pack-bar-fill").style.width = (total ? Math.round(done/total*100) : 0) + "%";
+  const list = $("pack-list"); list.innerHTML = "";
+  BAGS.forEach(b=>{
+    if(packFilter!=="all" && packFilter!==b.key) return;
+    const items = packing.filter(x=>x.bag===b.key);
+    const head = document.createElement("div");
+    head.className = "pack-head";
+    head.textContent = b.label + "（" + items.filter(x=>x.done).length + "/" + items.length + "件）";
+    list.appendChild(head);
+    if(!items.length){
+      const d = document.createElement("div");
+      d.style.cssText = "font-weight:700;color:var(--on-bg-soft);padding:4px 2px 10px";
+      d.textContent = "この場所の持ち物はまだありません。";
+      list.appendChild(d); return;
+    }
+    items.forEach(item=>{
+      const row = document.createElement("label");
+      row.className = "pack-item" + (item.done ? " done" : "");
+      const cb = document.createElement("input");
+      cb.type = "checkbox"; cb.checked = !!item.done;
+      cb.onchange = ()=>{ item.done = cb.checked; savePacking(); renderPacking(); };
+      const name = document.createElement("span");
+      name.className = "pname"; name.textContent = item.name;
+      if(item.note){
+        const nt = document.createElement("span");
+        nt.className = "pnote"; nt.textContent = item.note;
+        name.appendChild(nt);
+      }
+      const del = document.createElement("button");
+      del.className = "pdel"; del.type = "button"; del.textContent = "削除";
+      del.onclick = e=>{
+        e.preventDefault(); e.stopPropagation();
+        if(confirm("「" + item.name + "」を削除しますか？")){
+          packing = packing.filter(x=>x.id!==item.id);
+          savePacking(); renderPacking();
+        }
+      };
+      row.appendChild(cb); row.appendChild(name); row.appendChild(del);
+      list.appendChild(row);
+    });
+  });
+}
+function setPackAddBag(bag){
+  packAddBag = bag;
+  $("pk-bag-suit").classList.toggle("active", bag==="suit");
+  $("pk-bag-back").classList.toggle("active", bag==="back");
+}
+$("pk-bag-suit").onclick = ()=>setPackAddBag("suit");
+$("pk-bag-back").onclick = ()=>setPackAddBag("back");
+$("pack-add-open").onclick = ()=>{
+  $("pack-form").style.display = "block";
+  $("pack-form-msg").textContent = "";
+  $("pack-form").scrollIntoView({behavior:"smooth"});
+};
+$("pack-form-cancel").onclick = ()=>{ $("pack-form").style.display = "none"; };
+$("pack-form-save").onclick = ()=>{
+  const name = $("pk-name").value.trim();
+  const msg = $("pack-form-msg");
+  if(!name){ msg.className="msg err"; msg.textContent="品名を入力してください。"; return; }
+  const nid = packing.reduce((m,x)=>Math.max(m,x.id),0) + 1;
+  packing.push({id:nid, bag:packAddBag, name, note:$("pk-note").value.trim(), done:false});
+  savePacking();
+  $("pk-name").value = ""; $("pk-note").value = "";
+  $("pack-form").style.display = "none";
+  renderPacking();
+};
+$("pack-reset").onclick = ()=>{
+  if(confirm("チェックを全部外しますか？")){
+    packing.forEach(x=>{ x.done = false; });
+    savePacking(); renderPacking();
+  }
+};
+$("pack-restore").onclick = ()=>{
+  if(confirm("初期リストに戻しますか？追加した持ち物とチェックは消えます。")){
+    packing = packStarterItems();
+    savePacking(); renderPacking();
+  }
+};
+renderPackFilter(); renderPacking();
 
 /* ---------- オフライン用 Service Worker ---------- */
 if("serviceWorker" in navigator){
