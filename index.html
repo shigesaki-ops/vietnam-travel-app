@@ -69,6 +69,20 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--gold)}
 .phrase .tools button{border:2px solid var(--line);background:#fff;border-radius:10px;
   padding:7px 14px;font-size:.9rem;font-weight:800;color:var(--ink);cursor:pointer;font-family:inherit}
 .addbtn{width:100%;margin:4px 0 16px}
+.search-row{display:flex;gap:8px;margin-bottom:12px}
+.search-row input{flex:1;min-width:0}
+.search-row .btn{flex:0 0 auto}
+.search-count{font-size:1rem;font-weight:800;color:var(--gold);margin:0 2px 12px}
+.reorder-bar{display:flex;align-items:center;gap:8px;margin-bottom:12px;flex-wrap:wrap}
+.reorder-bar .hint{font-size:.9rem;font-weight:700;color:var(--on-bg-soft)}
+.scene-order-row{display:flex;align-items:center;gap:8px;background:var(--card);color:var(--ink);
+  border-radius:14px;padding:10px 14px;margin-bottom:8px;box-shadow:0 2px 8px rgba(0,0,0,.25)}
+.scene-order-row .sname{flex:1;font-size:1.1rem;font-weight:800;overflow-wrap:anywhere}
+.move-btn{border:2px solid var(--line);background:#fff;border-radius:10px;flex:0 0 auto;
+  padding:8px 16px;font-size:1.05rem;font-weight:800;color:var(--ink);cursor:pointer;font-family:inherit}
+.move-btn:disabled{opacity:.3;cursor:default}
+.phrase .scene-tag{font-size:.8rem;font-weight:800;color:var(--gold-ink);background:#fdf6e0;
+  border:1px solid var(--gold);border-radius:999px;padding:2px 10px;display:inline-block;margin-bottom:6px}
 #show{display:none;position:fixed;inset:0;background:var(--gold);color:var(--gold-ink);z-index:50;
   padding:calc(24px + env(safe-area-inset-top)) 22px calc(24px + env(safe-area-inset-bottom));
   flex-direction:column;align-items:center;justify-content:center;text-align:center}
@@ -151,7 +165,17 @@ nav button.active{color:var(--gold)}
         <button id="lang-en" type="button">英語</button>
       </div>
     </div>
+    <div class="search-row">
+      <input type="text" id="phrase-search" placeholder="🔍 フレーズ検索（日本語・ベトナム語・英語）" autocomplete="off">
+      <button class="btn btn-ghost" id="search-clear" type="button" style="display:none">クリア</button>
+    </div>
+    <div class="reorder-bar">
+      <button class="btn btn-ghost" id="reorder-toggle" type="button">⇅ 並べ替え</button>
+      <span class="hint" id="reorder-hint" style="display:none">↑↓でシーンとフレーズの順番を変えられます</span>
+    </div>
+    <div id="scene-order"></div>
     <div class="scenes" id="scenes"></div>
+    <div class="search-count" id="search-count" style="display:none"></div>
     <div id="phrase-list"></div>
     <button class="btn btn-gold addbtn" id="add-open" type="button">＋ フレーズを追加</button>
     <div class="card" id="form">
@@ -293,6 +317,9 @@ if(!phrases){
 let speechLang = store.get("vt.lang", "vi");
 let curScene = "すべて";
 let editingId = null;
+let sceneOrder = store.get("vt.sceneOrder", null); // シーン表示順（未設定なら初期順）
+let reorderMode = false;
+let searchQuery = "";
 
 /* ---------- タブ ---------- */
 const $ = id => document.getElementById(id);
@@ -394,10 +421,62 @@ renderLangToggle();
 
 /* ---------- フレーズ一覧 ---------- */
 function sceneNames(){
-  const names = [];
-  SCENE_ORDER.forEach(s=>{ if(phrases.some(p=>p.scene===s)) names.push(s); });
-  phrases.forEach(p=>{ if(!names.includes(p.scene)) names.push(p.scene); });
+  const present = [];
+  phrases.forEach(p=>{ if(!present.includes(p.scene)) present.push(p.scene); });
+  const base = Array.isArray(sceneOrder) && sceneOrder.length ? sceneOrder : SCENE_ORDER;
+  const names = base.filter(s=>present.includes(s));
+  present.forEach(s=>{ if(!names.includes(s)) names.push(s); });
   return names;
+}
+/* 検索用の正規化：小文字化、ベトナム語の声調記号除去、ひらがな→カタカナ */
+function normalizeForSearch(s){
+  return String(s || "")
+    .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+    .replace(/đ/g, "d").replace(/Đ/g, "D")
+    .replace(/[\u3041-\u3096]/g, c=>String.fromCharCode(c.charCodeAt(0) + 0x60))
+    .toLowerCase().trim();
+}
+function phraseMatches(p, q){
+  return [p.ja, p.vi, p.en, p.note, p.scene].some(v=>normalizeForSearch(v).includes(q));
+}
+function moveScene(name, delta){
+  const names = sceneNames();
+  const i = names.indexOf(name), j = i + delta;
+  if(i < 0 || j < 0 || j >= names.length) return;
+  [names[i], names[j]] = [names[j], names[i]];
+  sceneOrder = names;
+  store.set("vt.sceneOrder", sceneOrder);
+  renderScenes(); renderSceneOrder(); renderPhrases();
+}
+function movePhrase(p, delta){
+  const sameScene = phrases.filter(x=>x.scene===p.scene);
+  const i = sameScene.indexOf(p), j = i + delta;
+  if(i < 0 || j < 0 || j >= sameScene.length) return;
+  const a = phrases.indexOf(p), b = phrases.indexOf(sameScene[j]);
+  [phrases[a], phrases[b]] = [phrases[b], phrases[a]];
+  store.set("vt.phrases", phrases);
+  renderPhrases();
+}
+function renderSceneOrder(){
+  const wrap = $("scene-order"); wrap.innerHTML = "";
+  if(!reorderMode) return;
+  const names = sceneNames();
+  names.forEach((name, idx)=>{
+    const row = document.createElement("div");
+    row.className = "scene-order-row";
+    const nm = document.createElement("span");
+    nm.className = "sname"; nm.textContent = name;
+    const up = document.createElement("button");
+    up.className = "move-btn"; up.type = "button"; up.textContent = "↑";
+    up.disabled = idx === 0;
+    up.onclick = ()=>moveScene(name, -1);
+    const down = document.createElement("button");
+    down.className = "move-btn"; down.type = "button"; down.textContent = "↓";
+    down.disabled = idx === names.length - 1;
+    down.onclick = ()=>moveScene(name, 1);
+    row.appendChild(nm); row.appendChild(up); row.appendChild(down);
+    wrap.appendChild(row);
+  });
 }
 function renderScenes(){
   const wrap = $("scenes"); wrap.innerHTML = "";
@@ -415,37 +494,91 @@ function renderScenes(){
 }
 function renderPhrases(){
   const list = $("phrase-list"); list.innerHTML = "";
-  const items = phrases.filter(p=>curScene==="すべて" || p.scene===curScene);
+  const q = normalizeForSearch(searchQuery);
+  const searching = q.length > 0;
+  let items;
+  if(searching){
+    items = phrases.filter(p=>phraseMatches(p, q));
+    $("search-count").style.display = "block";
+    $("search-count").textContent = "「" + searchQuery.trim() + "」の検索結果：" + items.length + "件";
+  }else{
+    $("search-count").style.display = "none";
+    const order = sceneNames();
+    items = phrases
+      .filter(p=>curScene==="すべて" || p.scene===curScene)
+      .slice()
+      .sort((a,b)=>order.indexOf(a.scene) - order.indexOf(b.scene));
+  }
   if(!items.length){
     const d = document.createElement("div");
     d.style.cssText = "font-weight:700;color:var(--on-bg-soft);padding:8px 2px";
-    d.textContent = "このシーンのフレーズはまだありません。";
+    d.textContent = searching ? "該当するフレーズがありません。" : "このシーンのフレーズはまだありません。";
     list.appendChild(d); return;
   }
   items.forEach(p=>{
     const card = document.createElement("div");
     card.className = "phrase";
+    if(searching){
+      const tag = document.createElement("span");
+      tag.className = "scene-tag"; tag.textContent = p.scene;
+      card.appendChild(tag);
+    }
     const ja = document.createElement("div"); ja.className="ja"; ja.textContent = p.ja;
     const vi = document.createElement("div"); vi.className="vi"; vi.textContent = p.vi;
     card.appendChild(ja); card.appendChild(vi);
     if(p.en){ const en = document.createElement("div"); en.className="en"; en.textContent = p.en; card.appendChild(en); }
     if(p.note){ const nt = document.createElement("div"); nt.className="note"; nt.textContent = p.note; card.appendChild(nt); }
     const tools = document.createElement("div"); tools.className="tools";
-    const eb = document.createElement("button"); eb.type="button"; eb.textContent="編集";
-    eb.onclick = e=>{ e.stopPropagation(); openForm(p); };
-    const db = document.createElement("button"); db.type="button"; db.textContent="削除";
-    db.onclick = e=>{
-      e.stopPropagation();
-      if(confirm("このフレーズを削除しますか？")){
-        phrases = phrases.filter(x=>x.id!==p.id);
-        store.set("vt.phrases", phrases); renderScenes(); renderPhrases();
-      }
-    };
-    tools.appendChild(eb); tools.appendChild(db); card.appendChild(tools);
-    card.onclick = ()=>openShow(p);
+    if(reorderMode){
+      const sameScene = phrases.filter(x=>x.scene===p.scene);
+      const idx = sameScene.indexOf(p);
+      const up = document.createElement("button"); up.type="button"; up.textContent="↑ 上へ";
+      up.disabled = idx === 0;
+      if(up.disabled) up.style.opacity = ".3";
+      up.onclick = e=>{ e.stopPropagation(); movePhrase(p, -1); };
+      const down = document.createElement("button"); down.type="button"; down.textContent="↓ 下へ";
+      down.disabled = idx === sameScene.length - 1;
+      if(down.disabled) down.style.opacity = ".3";
+      down.onclick = e=>{ e.stopPropagation(); movePhrase(p, 1); };
+      tools.appendChild(up); tools.appendChild(down);
+    }else{
+      const eb = document.createElement("button"); eb.type="button"; eb.textContent="編集";
+      eb.onclick = e=>{ e.stopPropagation(); openForm(p); };
+      const db = document.createElement("button"); db.type="button"; db.textContent="削除";
+      db.onclick = e=>{
+        e.stopPropagation();
+        if(confirm("このフレーズを削除しますか？")){
+          phrases = phrases.filter(x=>x.id!==p.id);
+          store.set("vt.phrases", phrases); renderScenes(); renderSceneOrder(); renderPhrases();
+        }
+      };
+      tools.appendChild(eb); tools.appendChild(db);
+    }
+    card.appendChild(tools);
+    card.onclick = ()=>{ if(!reorderMode) openShow(p); };
     list.appendChild(card);
   });
 }
+/* ---------- 検索・並べ替えの操作 ---------- */
+$("phrase-search").addEventListener("input", e=>{
+  searchQuery = e.target.value;
+  $("search-clear").style.display = searchQuery ? "block" : "none";
+  renderPhrases();
+});
+$("search-clear").onclick = ()=>{
+  searchQuery = "";
+  $("phrase-search").value = "";
+  $("search-clear").style.display = "none";
+  renderPhrases();
+};
+$("reorder-toggle").onclick = ()=>{
+  reorderMode = !reorderMode;
+  $("reorder-toggle").textContent = reorderMode ? "✓ 並べ替えを終了" : "⇅ 並べ替え";
+  $("reorder-toggle").classList.toggle("btn-gold", reorderMode);
+  $("reorder-toggle").classList.toggle("btn-ghost", !reorderMode);
+  $("reorder-hint").style.display = reorderMode ? "inline" : "none";
+  renderSceneOrder(); renderPhrases();
+};
 let currentShow = null;
 function openShow(p){
   currentShow = p;
@@ -525,7 +658,7 @@ $("form-save").onclick = async ()=>{
   }
   store.set("vt.phrases", phrases);
   $("form").classList.remove("open"); editingId = null;
-  renderScenes(); renderPhrases();
+  renderScenes(); renderSceneOrder(); renderPhrases();
 };
 
 /* ---------- 持ち物チェックリスト ---------- */
