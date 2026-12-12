@@ -115,7 +115,7 @@ nav{position:fixed;left:0;right:0;bottom:0;background:var(--bg2);
   border-top:1px solid rgba(255,255,255,.14);display:flex;
   padding-bottom:env(safe-area-inset-bottom);z-index:40}
 nav button{flex:1;background:none;border:none;color:var(--on-bg-soft);
-  font-size:1.1rem;font-weight:800;padding:16px 0 14px;cursor:pointer;font-family:inherit}
+  font-size:1rem;font-weight:800;padding:16px 0 14px;cursor:pointer;font-family:inherit;white-space:nowrap}
 nav button.active{color:var(--gold)}
 
 .wx-place{font-size:1.15rem;font-weight:800;color:var(--ink)}
@@ -134,21 +134,11 @@ nav button.active{color:var(--gold)}
 <body>
 <header>
   <h1>🇻🇳 ベトナム旅行便利アプリ</h1>
-  <div class="sub">ドン⇔円の換算、シーン別の会話フレーズ、持ち物チェックリスト</div>
+  <div class="sub">ドン⇔円の換算、シーン別の会話フレーズ、天気、持ち物チェックリスト</div>
 </header>
 <main>
   <!-- ===== 換算 ===== -->
   <section id="view-convert" class="view active">
-    <div class="card" id="wx-card">
-      <h2>🌤️ 現在地の天気</h2>
-      <div id="wx-body">
-        <div class="wx-note" id="wx-status">位置情報を取得しています…</div>
-      </div>
-      <div class="btn-row">
-        <button class="btn btn-gold" id="wx-refresh" type="button">🔄 天気を更新</button>
-        <button class="btn btn-ghost" id="wx-toggle" type="button">🇻🇳 ハノイの天気</button>
-      </div>
-    </div>
     <div class="card">
       <div class="dirrow">
         <button class="dirbtn active" id="dir-vnd" type="button">ドン → 円</button>
@@ -228,6 +218,20 @@ nav button.active{color:var(--gold)}
     </div>
   </section>
 
+  <!-- ===== 天気 ===== -->
+  <section id="view-weather" class="view">
+    <div class="card" id="wx-card">
+      <h2>🌤️ 現在地の天気</h2>
+      <div id="wx-body">
+        <div class="wx-note" id="wx-status">天気を取得しています…</div>
+      </div>
+      <div class="btn-row">
+        <button class="btn btn-gold" id="wx-refresh" type="button">🔄 天気を更新</button>
+        <button class="btn btn-ghost" id="wx-toggle" type="button">🇻🇳 ハノイの天気</button>
+      </div>
+    </div>
+  </section>
+
   <!-- ===== 持ち物 ===== -->
   <section id="view-pack" class="view">
     <div class="pack-progress" id="pack-progress"></div>
@@ -277,6 +281,7 @@ nav button.active{color:var(--gold)}
 <nav>
   <button id="tab-convert" class="active" type="button">💱 換算</button>
   <button id="tab-phrases" type="button">💬 フレーズ</button>
+  <button id="tab-weather" type="button">🌤️ 天気</button>
   <button id="tab-pack" type="button">🧳 持ち物</button>
 </nav>
 
@@ -345,13 +350,17 @@ const $ = id => document.getElementById(id);
 function switchTab(name){
   $("view-convert").classList.toggle("active", name==="convert");
   $("view-phrases").classList.toggle("active", name==="phrases");
+  $("view-weather").classList.toggle("active", name==="weather");
   $("view-pack").classList.toggle("active", name==="pack");
   $("tab-convert").classList.toggle("active", name==="convert");
   $("tab-phrases").classList.toggle("active", name==="phrases");
+  $("tab-weather").classList.toggle("active", name==="weather");
   $("tab-pack").classList.toggle("active", name==="pack");
+  if(name==="weather") wxEnsureFresh();
 }
 $("tab-convert").onclick = ()=>switchTab("convert");
 $("tab-phrases").onclick = ()=>switchTab("phrases");
+$("tab-weather").onclick = ()=>switchTab("weather");
 $("tab-pack").onclick = ()=>switchTab("pack");
 
 /* ---------- 換算 ---------- */
@@ -896,6 +905,8 @@ renderPackFilter(); renderPacking();
 /* ---------- 現在地の天気（GPS + Open-Meteo） ---------- */
 const HANOI = {lat:21.0285, lon:105.8542, name:"ハノイ（ベトナム）"};
 let wxMode = "gps"; // gps / hanoi / estimate
+let wxLoaded = false;   // 天気タブを一度でも開いて取得を始めたか
+let wxLastFetch = 0;    // 最後に天気取得に成功した時刻（ms）
 
 /* 旅程からの場所推定（2027-02-19〜23 ハノイ旅行）
    GPSが取れないとき、現在時刻を旅程に照らして滞在場所を推定する。
@@ -1003,6 +1014,7 @@ async function wxFetch(lat, lon, placeName, banner){
       (hi != null && lo != null ? item("🔺 今日の最高", Math.round(hi) + "℃") + item("🔻 今日の最低", Math.round(lo) + "℃") : "") +
     "</div>" +
     '<div class="wx-note">最終更新：' + hh + ":" + mm + "（Open-Meteo）</div>";
+  wxLastFetch = Date.now();
 }
 async function wxLoadHanoi(note){
   wxMode = "hanoi";
@@ -1048,7 +1060,14 @@ function wxLoadGps(){
 }
 $("wx-refresh").onclick = ()=>{ if(wxMode === "hanoi") wxLoadHanoi(); else wxLoadGps(); };
 $("wx-toggle").onclick = ()=>{ if(wxMode === "hanoi") wxLoadGps(); else wxLoadHanoi(); };
-wxLoadGps();
+/* 天気タブを開いたときに取得する。初回は必ず取得し、
+   前回取得から30分以上経っていたら再取得して古い表示を避ける */
+function wxEnsureFresh(){
+  if(!wxLoaded){ wxLoaded = true; wxLoadGps(); return; }
+  if(Date.now() - wxLastFetch > 30*60*1000){
+    if(wxMode === "hanoi") wxLoadHanoi(); else wxLoadGps();
+  }
+}
 
 /* ---------- オフライン用 Service Worker ---------- */
 if("serviceWorker" in navigator){
