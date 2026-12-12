@@ -1,5 +1,45 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" rx="96" fill="#2c364e"/>
-  <text x="256" y="300" font-size="300" font-weight="800" text-anchor="middle" fill="#d9a441" font-family="sans-serif">₫</text>
-  <text x="256" y="420" font-size="72" font-weight="700" text-anchor="middle" fill="#f4f2ec" font-family="sans-serif">VIETNAM</text>
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2c364e"/>
+      <stop offset="0.55" stop-color="#8e3b4a"/>
+      <stop offset="0.8" stop-color="#e07b39"/>
+      <stop offset="1" stop-color="#f2a541"/>
+    </linearGradient>
+    <linearGradient id="sea" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1d5a6e"/>
+      <stop offset="1" stop-color="#12283d"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" fill="url(#sky)"/>
+  <circle cx="256" cy="302" r="86" fill="#f6c453"/>
+  <circle cx="256" cy="302" r="86" fill="none" stroke="#da251d" stroke-width="10"/>
+  <!-- Ha Long Bay karsts -->
+  <path d="M0 512 L0 300 L52 238 L96 196 L138 252 L168 330 L196 512 Z" fill="#1d2739"/>
+  <path d="M512 512 L512 318 L466 262 L428 226 L396 282 L372 356 L352 512 Z" fill="#24334d"/>
+  <path d="M0 512 L0 392 L64 344 L118 392 L150 512 Z" fill="#141e2e"/>
+  <path d="M512 512 L512 404 L452 362 L404 406 L384 512 Z" fill="#18263c"/>
+  <!-- sea -->
+  <rect y="404" width="512" height="108" fill="url(#sea)"/>
+  <g stroke="#9fd4dd" stroke-width="7" stroke-linecap="round" opacity="0.75">
+    <path d="M196 438 h52"/>
+    <path d="M282 458 h64"/>
+    <path d="M214 482 h44"/>
+  </g>
+  <!-- junk boat with red sails -->
+  <g>
+    <path d="M256 196 L256 372" stroke="#3a2a1c" stroke-width="10" stroke-linecap="round"/>
+    <path d="M266 206 L352 262 L266 318 Z" fill="#da251d"/>
+    <path d="M266 238 L322 274 L266 306 Z" fill="#b81f18"/>
+    <path d="M246 222 L176 268 L246 322 Z" fill="#da251d"/>
+    <path d="M246 252 L202 280 L246 308 Z" fill="#b81f18"/>
+    <g stroke="#f6c453" stroke-width="5" stroke-linecap="round">
+      <path d="M270 232 L330 272"/>
+      <path d="M270 262 L312 288"/>
+      <path d="M242 246 L198 278"/>
+      <path d="M242 274 L212 294"/>
+    </g>
+    <path d="M168 372 L344 372 L316 414 L198 414 Z" fill="#2b1d12"/>
+    <path d="M168 372 L344 372 L336 388 L178 388 Z" fill="#d9a441"/>
+  </g>
 </svg>
