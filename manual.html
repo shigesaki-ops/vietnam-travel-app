@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ベトナム旅行便利アプリ 操作マニュアル</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:-apple-system,'Hiragino Sans','Noto Sans CJK JP',sans-serif;color:#1c2733;background:#eef1f6}
+.wrap{max-width:760px;margin:0 auto;padding:0 14px 48px}
+.topbar{position:sticky;top:0;z-index:10;background:#16294d;padding:12px 14px;text-align:center}
+.topbar a{display:inline-block;background:#e8a33d;color:#16294d;font-weight:700;font-size:17px;text-decoration:none;padding:10px 22px;border-radius:99px}
+.page{background:#fff;border-radius:16px;padding:26px 20px;margin:18px 0;box-shadow:0 1px 6px rgba(22,41,77,.12)}
+h1{font-size:30px;line-height:1.35;margin:0;color:#fff}
+h2{font-size:24px;margin:0 0 16px;color:#16294d;border-bottom:3px solid #e8a33d;padding-bottom:8px;line-height:1.4}
+h3{font-size:19px;margin:24px 0 10px;color:#16294d;line-height:1.45}
+p,li{font-size:17px;line-height:1.85}
+p{margin:0 0 14px}ul,ol{margin:0 0 14px;padding-left:26px}li{margin-bottom:8px}
+.cover{background:#16294d;color:#fff;border-radius:16px;padding:28px 22px 22px}
+.cover .sub{font-size:17px;color:#ffd98a;margin:14px 0 0;line-height:1.75}
+.badge{display:inline-block;background:#c0392b;color:#fff;font-weight:700;font-size:14px;padding:5px 14px;border-radius:99px;margin-bottom:12px}
+.meta{font-size:15px;color:#445;margin-top:14px;line-height:1.7}
+.toc{margin-top:20px;background:#f4f6fa;border-radius:14px;padding:18px 20px}
+.toc p{font-size:17px;margin:0 0 8px}
+.toc b{color:#16294d}
+.note{background:#fff7e8;border-left:5px solid #e8a33d;border-radius:8px;padding:16px 18px;margin:18px 0}
+.note p{margin:0}
+.warn{background:#fdecea;border-left:5px solid #c0392b;border-radius:8px;padding:16px 18px;margin:18px 0}
+.warn p{margin:0}
+.card{background:#f4f6fa;border-radius:14px;padding:18px 20px;margin:14px 0}
+.card h3{margin-top:0}
+table{width:100%;border-collapse:collapse;margin:14px 0 18px;font-size:16px}
+th,td{border:1px solid #c9d2e0;padding:10px 12px;text-align:left;line-height:1.65;vertical-align:top}
+th{background:#16294d;color:#fff}
+.steps{counter-reset:s;list-style:none;padding:0}
+.steps li{counter-increment:s;position:relative;padding-left:44px;margin-bottom:14px}
+.steps li::before{content:counter(s);position:absolute;left:0;top:2px;width:30px;height:30px;border-radius:50%;background:#16294d;color:#fff;font-weight:700;text-align:center;line-height:30px;font-size:16px}
+.phone{max-width:300px;margin:16px auto;background:#16294d;border-radius:22px;padding:16px;color:#fff}
+.phone .ttl{font-size:16px;font-weight:700;text-align:center;margin:0 0 12px;color:#ffd98a}
+.scr{background:#fff;color:#1c2733;border-radius:12px;padding:12px 16px;margin-bottom:8px;font-size:15px;line-height:1.55}
+.scr b{color:#16294d}.scr .big{font-size:22px;font-weight:700;color:#16294d}
+.tabs{display:flex;gap:6px}.tabs span{flex:1;text-align:center;background:#2c4370;color:#fff;border-radius:8px;padding:8px 0;font-size:13px;white-space:nowrap}
+.tabs span.on{background:#e8a33d;color:#16294d;font-weight:700}
+.figcap{text-align:center;font-size:14px;color:#556;margin:4px 0 0}
+.cols{display:flex;gap:18px;flex-wrap:wrap}.cols>div{flex:1;min-width:260px}
+code{font-family:ui-monospace,monospace;font-size:15px;background:#eef1f6;padding:2px 6px;border-radius:4px;word-break:break-all}
+a{color:#16294d}
+</style></head><body>
+<div class="topbar"><a href="./">🇻🇳 ベトナム旅行便利アプリを開く</a></div>
+<div class="wrap">
+
+<div class="page">
+<div class="cover">
+<div class="badge">2027年2月19日〜23日 ハノイ旅行用</div>
+<h1>ベトナム旅行便利アプリ<br>操作マニュアル</h1>
+<p class="sub">お金の換算、ベトナム語フレーズ、天気、持ち物チェック。<br>iPhoneで旅行中に使うための手引きです。</p>
+</div>
+<div class="phone">
+<p class="ttl">ベトナム旅行便利アプリ</p>
+<div class="scr"><b>現在地の天気</b><br><span class="big">ハノイ 21℃</span><br>湿度・降水確率・風速も表示</div>
+<div class="scr">体感温度・今日の最高／最低気温も表示</div>
+<div class="tabs"><span>換算</span><span>フレーズ</span><span class="on">天気</span><span>持ち物</span></div>
+</div>
+<p class="figcap">図1　画面イメージ（下部タブは換算・フレーズ・天気・持ち物の4つ）</p>
+<div class="toc">
+<p><b>目次</b></p>
+<p>1　はじめに ― アプリの開き方</p>
+<p>2　換算 ― ドンと円を調べる</p>
+<p>3　会話フレーズ ― 見せる・聞かせる</p>
+<p>4　会話フレーズ ― 検索・並べ替え・追加</p>
+<p>5　天気 ― 「天気」タブで今いる場所の天気</p>
+<p>6　持ち物 ― チェックリスト</p>
+<p>7　困ったとき</p>
+</div>
+<p class="meta">対象：iPhoneで使う方と同行者　／　作成：2026年12月12日<br>旅行期間：2027年2月19日（金）〜23日（火）、3人</p>
+</div>
+<div class="page">
+<h2>1　はじめに ― アプリの開き方</h2>
+<p>このアプリには2つの版があります。できることはほぼ同じです。画面の下にある「換算／フレーズ／天気／持ち物」の4つのタブを押して切り替えます。</p>
+<table>
+<tr><th style="width:28%">版</th><th>開き方</th></tr>
+<tr><td><b>Muse版</b></td><td>Museアプリのライブラリ／サイドバーから「ベトナム旅行便利アプリ」を開く</td></tr>
+<tr><td><b>GitHub版</b><br>（同行者用）</td><td>Safariで下のアドレスを開く。ホーム画面に追加すると、普通のアプリのようにアイコンから開けます</td></tr>
+</table>
+<p>GitHub版のアドレス：<br><a href="https://shigesaki-ops.github.io/vietnam-travel-app/"><code>https://shigesaki-ops.github.io/vietnam-travel-app/</code></a></p>
+<h3>ホーム画面に追加する（GitHub版）</h3>
+<ol class="steps">
+<li>Safariで上のアドレスを開きます。</li>
+<li>画面下の共有ボタン（四角に上向き矢印の絵）を押します。</li>
+<li>メニューを下に動かして「ホーム画面に追加」を押します。</li>
+<li>名前が「ベトナム旅行便利」になっていることを確かめて、右上の「追加」を押します。</li>
+</ol>
+<p>ホーム画面に、ハロン湾の夕焼けと船の絵のアイコンができます。次からはそのアイコンを押すだけです。</p>
+<h3>同行者に渡すとき</h3>
+<p>同行者にはGitHub版のアドレスを送ってください。受け取った人は、上の手順で自分のiPhoneのホーム画面に追加します。</p>
+<div class="warn"><p><b>大事な注意：</b>フレーズの追加・並べ替え、持ち物のチェックの状態は、2つの版の間で同期しません。GitHub版は端末ごとに保存されます。「自分のiPhoneで直したのに、相手の画面が変わらない」のは故障ではありません。</p></div>
+<div class="note"><p>旅行前に一度開いておいてください。特にGitHub版は、一度開いておくと、現地でネットがつながらないときでもフレーズを表示できます。</p></div>
+</div>
+<div class="page">
+<h2>2　換算 ― ドンと円を調べる</h2>
+<p>ベトナムのお金は「ドン」です。桁が大きいので、買い物や食事のときに円に直すと分かりやすくなります。「換算」タブは換算専用で、天気は「天気」タブ（5章）にあります。</p>
+<div class="cols"><div>
+<h3>使い方</h3>
+<ol class="steps">
+<li>「換算」タブを開きます。</li>
+<li>ドンの欄に金額を入れます。円の金額が自動で出ます。</li>
+<li>反対に、円の欄に入れるとドンの金額が出ます。</li>
+</ol>
+<p>たとえば、お店で「150,000ドン」と言われたら、150000と入れるだけです。</p>
+<h3>レートについて</h3>
+<ul>
+<li>レート（1円＝何ドンか）は自動で取得されます。</li>
+<li>両替所で実際に替えたレートに合わせたいときは、手動で書き換えることもできます。</li>
+</ul>
+<div class="note"><p>レートの自動取得にはネット接続が必要です。つながらないときは、最後に取得したレートのまま換算できます。金額の目安として使ってください。</p></div>
+</div><div>
+<div class="phone">
+<p class="ttl">換算</p>
+<div class="scr">ドン<br><span class="big">150,000</span></div>
+<div class="scr">円<br><span class="big">約930円</span></div>
+<div class="scr">レートは自動取得<br>手動で変更もできます</div>
+<div class="tabs"><span class="on">換算</span><span>フレーズ</span><span>天気</span><span>持ち物</span></div>
+</div>
+<p class="figcap">図2　換算タブのイメージ（金額は例）</p>
+</div></div>
+<h3>こんなときに</h3>
+<ul>
+<li>市場の値段が日本円でいくらか知りたいとき</li>
+<li>「いくらまでなら買う」と決めて、ドンに直して交渉するとき</li>
+<li>食事の割り勘を円で考えるとき</li>
+</ul>
+</div>
+<div class="page">
+<h2>3　会話フレーズ ― 見せる・聞かせる</h2>
+<p>場面ごとに分けられた37のフレーズが入っています。各フレーズに日本語・ベトナム語・英語が書いてあります。</p>
+<table>
+<tr><th style="width:34%">シーン</th><th>使う場面の例</th></tr>
+<tr><td>基本</td><td>あいさつ、ありがとう、すみません など</td></tr>
+<tr><td>空港・移動</td><td>空港、タクシー、道を聞くとき</td></tr>
+<tr><td>ホテル</td><td>チェックイン、部屋のお願い</td></tr>
+<tr><td>食事</td><td>注文、お会計、味の好み</td></tr>
+<tr><td>買い物</td><td>値段を聞く、値引きのお願い</td></tr>
+<tr><td>緊急・その他</td><td>体調が悪い、助けてほしいとき</td></tr>
+</table>
+<h3>相手に伝える手順</h3>
+<ol class="steps">
+<li>「フレーズ」タブを開き、場面に合うシーンを選びます。</li>
+<li>言いたいフレーズを押します。</li>
+<li>画面いっぱいに大きく表示され、音声で読み上げられます。</li>
+<li>そのまま相手に見せて読んでもらうこともできます。騒がしい場所では、見せる方が確実です。</li>
+</ol>
+<h3>読み上げる言語を切り替える</h3>
+<p>読み上げは、ベトナム語か英語のどちらか一方です。切替ボタンで選べます。地元の人にはベトナム語、ホテルのスタッフなど英語が通じる相手には英語、と使い分けてください。</p>
+<div class="note"><p>フレーズの表示自体は、ネットがつながらなくても使えます。GitHub版は出発前に一度開いておいてください。</p></div>
+<div class="warn"><p>音が出ないときは、iPhone横の消音スイッチと音量を確認してください（くわしくは7章）。</p></div>
+</div>
+<div class="page">
+<h2>4　会話フレーズ ― 検索・並べ替え・追加</h2>
+<h3>キーワードで探す</h3>
+<p>画面上部の検索欄に言葉を入れると、合うフレーズだけが残ります。日本語・ベトナム語・英語のどれでも探せます。</p>
+<table>
+<tr><th style="width:40%">入れる言葉の例</th><th>見つかるもの</th></tr>
+<tr><td><code>といれ</code>（ひらがなでOK）</td><td>トイレに関するフレーズ</td></tr>
+<tr><td><code>cam on</code>（声調記号なしでOK）</td><td>「ありがとう」（Cảm ơn）</td></tr>
+<tr><td><code>toilet</code>（英語）</td><td>トイレに関するフレーズ</td></tr>
+</table>
+<p>検索中は並べ替えができません。並べ替えたいときは、検索欄を空にしてください。</p>
+<h3>順番を変える（ドラッグ）</h3>
+<p>よく使うフレーズを上に持ってくると便利です。シーン自体の順番も同じやり方で変えられます。</p>
+<ol class="steps">
+<li><b>Muse版：</b>フレーズを約0.3秒長押しするか、左端の≡つまみを押さえます。<b>GitHub版：</b>カード右上の⠿ハンドルを押さえます。</li>
+<li>指を離さずに、置きたい場所まで動かします。</li>
+<li>指を離すと、その場所に収まって自動で保存されます。</li>
+</ol>
+<h3>フレーズを追加・直す・消す</h3>
+<ol class="steps">
+<li>追加ボタンから、日本語だけを入力します。</li>
+<li>ベトナム語と英語へ自動で翻訳されて登録されます。</li>
+<li>登録したフレーズは、あとから編集や削除もできます。</li>
+</ol>
+<div class="note"><p>自動翻訳にはネット接続が必要です（GitHub版は特に）。つながらない場所では、ホテルに戻ってから追加してください。</p></div>
+</div>
+<div class="page">
+<h2>5　天気 ― 今いる場所の天気</h2>
+<p>下部タブの「天気」を開くと、GPS（位置情報）を使って今いる場所の天気を表示します。気温・体感温度・湿度・降水確率・風速などが分かります。天気は「天気」タブを初めて開いたときに取得され、前回の取得から30分以上経っている場合は、開いたときに自動で再取得されます。</p>
+<table>
+<tr><th style="width:28%">版</th><th>表示される場所と内容</th></tr>
+<tr><td><b>Muse版</b></td><td>「天気」タブ。時間ごとの予報、週間予報、UV指数、日の出・日の入りも表示</td></tr>
+<tr><td><b>GitHub版</b></td><td>独立した「天気」タブに表示。初めて開いたときに取得し、30分以上経っていれば開いたときに自動で再取得</td></tr>
+</table>
+<h3>初めて使うとき</h3>
+<ol class="steps">
+<li>「天気」タブを初めて開くと天気の取得が始まり、iPhoneが位置情報の許可を求めます。</li>
+<li>「許可」を選んでください。一度許可すれば、次からは「天気」タブを開くだけで現在地の天気が出ます。換算やフレーズだけ使うときは、位置情報の許可を求められません。</li>
+</ol>
+<h3>位置が取れないときは、旅程から推定します</h3>
+<p>GPSが取れない場合は、日時と旅行の予定から場所を推定して表示します。そのときは「旅程からの推定」と表示されます。</p>
+<table>
+<tr><th style="width:36%">日時</th><th>推定される場所</th></tr>
+<tr><td>2月20日 昼</td><td>ハロン湾（日帰りツアー）</td></tr>
+<tr><td>2月21日 昼</td><td>ニンビン（日帰りツアー）</td></tr>
+<tr><td>それ以外の旅行中</td><td>ハノイ など</td></tr>
+<tr><td>旅行期間の外</td><td>ハノイの天気</td></tr>
+</table>
+<p>手動でハノイなどの天気に切り替えることもできます。前回の取得から30分以上経っていれば「天気」タブを開いたときに自動で再取得されますが、すぐに最新の情報にしたいときは更新ボタンを押してください。天気の取得にはネット接続が必要です。</p>
+<div class="note"><p>朝、ホテルを出る前に天気を見て、上着や傘が要るか決めるのに使ってください。</p></div>
+</div>
+<div class="page">
+<h2>6　持ち物 ― チェックリスト</h2>
+<p>持ち物23件が、「スーツケース」と「リュック（機内持ち込み）」に分けて表示されます。入れたものにチェックを付けていくと、進み具合（進捗）が表示されます。</p>
+<h3>使い方</h3>
+<ol class="steps">
+<li>「持ち物」タブを開きます。</li>
+<li>荷物に入れた項目を押してチェックを付けます。</li>
+<li>全部にチェックが付いたら、準備完了です。</li>
+</ol>
+<h3>項目を変える</h3>
+<ul>
+<li><b>追加：</b>自分に必要なものを足せます。</li>
+<li><b>削除：</b>要らない項目は消せます。</li>
+<li><b>移動：</b>スーツケースとリュックの間で項目を移せます。</li>
+</ul>
+<div class="warn"><p><b>モバイルバッテリーは機内持ち込みが必須です。</b>スーツケースに入れて預けることはできません。リストでもその旨が表示されます。リュック側に入れてください。</p></div>
+<div class="cols">
+<div class="card"><h3>出発前</h3><p>前日までにチェックを終え、当日の朝にもう一度見直すと安心です。</p></div>
+<div class="card"><h3>帰国前</h3><p>チェックを外してから、ホテルの部屋に忘れ物がないか確認するのにも使えます。</p></div>
+</div>
+<div class="note"><p>チェックの状態は版ごと・端末ごとに保存されます。同行者と共有はされません。各自のiPhoneでチェックしてください。</p></div>
+</div>
+<div class="page">
+<h2>7　困ったとき</h2>
+<h3>読み上げの音が出ない</h3>
+<ol class="steps">
+<li>iPhone横の消音スイッチが入っていないか確認します。</li>
+<li>音量ボタンを押して音を大きくします。</li>
+<li>それでも出ないときは、画面を相手に見せて読んでもらってください。</li>
+</ol>
+<h3>「天気」タブで現在地の天気が出ない</h3>
+<ol class="steps">
+<li>iPhoneの「設定」を開きます。</li>
+<li>「プライバシー」→「位置情報サービス」を開きます。</li>
+<li>Safari（GitHub版）またはMuseアプリ（Muse版）の位置情報を許可します。</li>
+</ol>
+<p>許可しても取れないときは、旅程からの推定で表示されます（5章）。旅行中はそれでも困りません。</p>
+<h3>ネットがつながらない</h3>
+<ul>
+<li><b>使えるもの：</b>フレーズの表示と読み上げ、持ち物チェック。GitHub版は出発前に一度開いておくことが条件です。</li>
+<li><b>使えないもの：</b>レートの自動取得、フレーズの自動翻訳、天気の取得。</li>
+<li>現地SIMやホテルのWi-Fiにつなぐと、すべて使えるようになります。</li>
+</ul>
+<h3>画面が古いまま／アイコンを変えたい</h3>
+<ul>
+<li>アプリが更新されたら、一度閉じて開き直してください。</li>
+<li>ホーム画面アイコンの名前や絵を変えたいときは、今のアイコンを削除して、1章の手順で追加し直してください。</li>
+</ul>
+<div class="card"><h3>旅行前の最終チェック</h3>
+<ul>
+<li>ホーム画面にアイコンがある（同行者も）</li>
+<li>一度開いて、フレーズが表示される</li>
+<li>位置情報を許可した</li>
+<li>消音スイッチと音量を確認した</li>
+<li>持ち物チェックが全部付いた</li>
+</ul></div>
+<p>よい旅を。困ったら、まずこの章を見直してください。</p>
+</div>
+</div>
+</body></html>
