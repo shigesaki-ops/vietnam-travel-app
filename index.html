@@ -73,14 +73,16 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--gold)}
 .search-row input{flex:1;min-width:0}
 .search-row .btn{flex:0 0 auto}
 .search-count{font-size:1rem;font-weight:800;color:var(--gold);margin:0 2px 12px}
-.reorder-bar{display:flex;align-items:center;gap:8px;margin-bottom:12px;flex-wrap:wrap}
-.reorder-bar .hint{font-size:.9rem;font-weight:700;color:var(--on-bg-soft)}
-.scene-order-row{display:flex;align-items:center;gap:8px;background:var(--card);color:var(--ink);
-  border-radius:14px;padding:10px 14px;margin-bottom:8px;box-shadow:0 2px 8px rgba(0,0,0,.25)}
-.scene-order-row .sname{flex:1;font-size:1.1rem;font-weight:800;overflow-wrap:anywhere}
-.move-btn{border:2px solid var(--line);background:#fff;border-radius:10px;flex:0 0 auto;
-  padding:8px 16px;font-size:1.05rem;font-weight:800;color:var(--ink);cursor:pointer;font-family:inherit}
-.move-btn:disabled{opacity:.3;cursor:default}
+.drag-handle{position:absolute;top:10px;right:10px;width:44px;height:44px;border:none;background:transparent;
+  color:var(--ink-soft);font-size:1.5rem;line-height:1;cursor:grab;touch-action:none;
+  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;padding:0}
+.phrase{position:relative}
+.phrase .ja{padding-right:44px}
+.phrase.dragging{opacity:.92;box-shadow:0 10px 24px rgba(0,0,0,.4);z-index:30;position:relative}
+.drag-placeholder{border:3px dashed rgba(255,255,255,.55);border-radius:16px;margin-bottom:12px}
+.scene{touch-action:pan-y;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.scene.dragging{opacity:.85;box-shadow:0 8px 18px rgba(0,0,0,.4);z-index:30;position:relative}
+body.dragging-active{overflow:hidden}
 .phrase .scene-tag{font-size:.8rem;font-weight:800;color:var(--gold-ink);background:#fdf6e0;
   border:1px solid var(--gold);border-radius:999px;padding:2px 10px;display:inline-block;margin-bottom:6px}
 #show{display:none;position:fixed;inset:0;background:var(--gold);color:var(--gold-ink);z-index:50;
@@ -169,11 +171,7 @@ nav button.active{color:var(--gold)}
       <input type="text" id="phrase-search" placeholder="🔍 フレーズ検索（日本語・ベトナム語・英語）" autocomplete="off">
       <button class="btn btn-ghost" id="search-clear" type="button" style="display:none">クリア</button>
     </div>
-    <div class="reorder-bar">
-      <button class="btn btn-ghost" id="reorder-toggle" type="button">⇅ 並べ替え</button>
-      <span class="hint" id="reorder-hint" style="display:none">↑↓でシーンとフレーズの順番を変えられます</span>
-    </div>
-    <div id="scene-order"></div>
+    <div style="font-size:.9rem;font-weight:700;color:var(--on-bg-soft);margin:0 2px 12px">並べ替え：カード右上の ⠿ をドラッグ（シーンのボタンもドラッグできます）</div>
     <div class="scenes" id="scenes"></div>
     <div class="search-count" id="search-count" style="display:none"></div>
     <div id="phrase-list"></div>
@@ -318,7 +316,6 @@ let speechLang = store.get("vt.lang", "vi");
 let curScene = "すべて";
 let editingId = null;
 let sceneOrder = store.get("vt.sceneOrder", null); // シーン表示順（未設定なら初期順）
-let reorderMode = false;
 let searchQuery = "";
 
 /* ---------- タブ ---------- */
@@ -439,44 +436,89 @@ function normalizeForSearch(s){
 function phraseMatches(p, q){
   return [p.ja, p.vi, p.en, p.note, p.scene].some(v=>normalizeForSearch(v).includes(q));
 }
-function moveScene(name, delta){
-  const names = sceneNames();
-  const i = names.indexOf(name), j = i + delta;
-  if(i < 0 || j < 0 || j >= names.length) return;
-  [names[i], names[j]] = [names[j], names[i]];
-  sceneOrder = names;
-  store.set("vt.sceneOrder", sceneOrder);
-  renderScenes(); renderSceneOrder(); renderPhrases();
+/* ---------- ドラッグ並べ替え ---------- */
+let dragState = null;
+function startDrag(e, el, opts){
+  // opts: {siblings: () => [elements], onDrop: (orderedEls) => void, horizontal: bool}
+  e.preventDefault();
+  const rect = el.getBoundingClientRect();
+  const placeholder = document.createElement("div");
+  placeholder.className = "drag-placeholder";
+  placeholder.style.height = rect.height + "px";
+  if(opts.horizontal){
+    placeholder.style.width = rect.width + "px";
+    placeholder.style.height = rect.height + "px";
+    placeholder.style.marginBottom = "0";
+    placeholder.style.borderRadius = "999px";
+  }
+  el.parentNode.insertBefore(placeholder, el);
+  el.classList.add("dragging");
+  el.style.width = rect.width + "px";
+  el.style.position = "fixed";
+  el.style.left = rect.left + "px";
+  el.style.top = rect.top + "px";
+  el.style.margin = "0";
+  document.body.classList.add("dragging-active");
+  dragState = {
+    el, placeholder, opts,
+    startX: e.clientX, startY: e.clientY,
+    origLeft: rect.left, origTop: rect.top,
+    pointerId: e.pointerId
+  };
+  const move = ev=>{
+    if(!dragState || ev.pointerId !== dragState.pointerId) return;
+    const dx = ev.clientX - dragState.startX;
+    const dy = ev.clientY - dragState.startY;
+    el.style.left = (dragState.origLeft + dx) + "px";
+    el.style.top = (dragState.origTop + dy) + "px";
+    // 挿入位置を判定してプレースホルダーを移動
+    const sibs = opts.siblings().filter(x=>x!==el);
+    const cy = ev.clientY, cx = ev.clientX;
+    let before = null;
+    for(const sib of sibs){
+      const r = sib.getBoundingClientRect();
+      if(opts.horizontal){
+        const rowMidY = r.top + r.height/2;
+        if(cy < r.top - 4){ before = sib; break; }
+        if(Math.abs(cy - rowMidY) <= r.height/2 + 4 && cx < r.left + r.width/2){ before = sib; break; }
+      }else{
+        if(cy < r.top + r.height/2){ before = sib; break; }
+      }
+    }
+    if(before) placeholder.parentNode.insertBefore(placeholder, before);
+    else placeholder.parentNode.appendChild(placeholder);
+  };
+  const up = ev=>{
+    if(!dragState || ev.pointerId !== dragState.pointerId) return;
+    document.removeEventListener("pointermove", move);
+    document.removeEventListener("pointerup", up);
+    document.removeEventListener("pointercancel", up);
+    placeholder.parentNode.insertBefore(el, placeholder);
+    placeholder.remove();
+    el.classList.remove("dragging");
+    el.style.width = ""; el.style.position = ""; el.style.left = "";
+    el.style.top = ""; el.style.margin = "";
+    document.body.classList.remove("dragging-active");
+    const ordered = opts.siblings();
+    dragState = null;
+    opts.onDrop(ordered);
+  };
+  document.addEventListener("pointermove", move, {passive:false});
+  document.addEventListener("pointerup", up);
+  document.addEventListener("pointercancel", up);
 }
-function movePhrase(p, delta){
-  const sameScene = phrases.filter(x=>x.scene===p.scene);
-  const i = sameScene.indexOf(p), j = i + delta;
-  if(i < 0 || j < 0 || j >= sameScene.length) return;
-  const a = phrases.indexOf(p), b = phrases.indexOf(sameScene[j]);
-  [phrases[a], phrases[b]] = [phrases[b], phrases[a]];
-  store.set("vt.phrases", phrases);
-  renderPhrases();
-}
-function renderSceneOrder(){
-  const wrap = $("scene-order"); wrap.innerHTML = "";
-  if(!reorderMode) return;
-  const names = sceneNames();
-  names.forEach((name, idx)=>{
-    const row = document.createElement("div");
-    row.className = "scene-order-row";
-    const nm = document.createElement("span");
-    nm.className = "sname"; nm.textContent = name;
-    const up = document.createElement("button");
-    up.className = "move-btn"; up.type = "button"; up.textContent = "↑";
-    up.disabled = idx === 0;
-    up.onclick = ()=>moveScene(name, -1);
-    const down = document.createElement("button");
-    down.className = "move-btn"; down.type = "button"; down.textContent = "↓";
-    down.disabled = idx === names.length - 1;
-    down.onclick = ()=>moveScene(name, 1);
-    row.appendChild(nm); row.appendChild(up); row.appendChild(down);
-    wrap.appendChild(row);
+function savePhraseOrderFromDom(orderedCards){
+  // 表示中のカード順を、同じシーン内での相対順として phrases 配列へ反映
+  const byScene = {};
+  orderedCards.forEach(c=>{
+    const p = phrases.find(x=>x.id===Number(c.dataset.id));
+    if(p){ (byScene[p.scene] = byScene[p.scene] || []).push(p); }
   });
+  Object.keys(byScene).forEach(scene=>{
+    const queue = byScene[scene].slice();
+    phrases = phrases.map(p=> p.scene===scene && queue.length ? queue.shift() : p);
+  });
+  store.set("vt.phrases", phrases);
 }
 function renderScenes(){
   const wrap = $("scenes"); wrap.innerHTML = "";
@@ -484,7 +526,38 @@ function renderScenes(){
     const b = document.createElement("button");
     b.className = "scene" + (curScene===name ? " active" : "");
     b.type = "button"; b.textContent = name;
-    b.onclick = ()=>{ curScene = name; renderScenes(); renderPhrases(); };
+    b.dataset.scene = name;
+    let suppressClick = false;
+    b.onclick = ()=>{ if(suppressClick){ suppressClick = false; return; } curScene = name; renderScenes(); renderPhrases(); };
+    if(name !== "すべて"){
+      b.addEventListener("pointerdown", e=>{
+        const sx = e.clientX, sy = e.clientY, pid = e.pointerId;
+        const watch = ev=>{
+          if(ev.pointerId !== pid) return;
+          if(Math.hypot(ev.clientX - sx, ev.clientY - sy) > 10){
+            cleanup();
+            suppressClick = true;
+            startDrag(ev, b, {
+              horizontal: true,
+              siblings: ()=>[...wrap.querySelectorAll(".scene")].filter(x=>x.dataset.scene!=="すべて"),
+              onDrop: ordered=>{
+                sceneOrder = ordered.map(x=>x.dataset.scene);
+                store.set("vt.sceneOrder", sceneOrder);
+                renderScenes(); renderPhrases();
+              }
+            });
+          }
+        };
+        const cleanup = ()=>{
+          document.removeEventListener("pointermove", watch);
+          document.removeEventListener("pointerup", cleanup);
+          document.removeEventListener("pointercancel", cleanup);
+        };
+        document.addEventListener("pointermove", watch);
+        document.addEventListener("pointerup", cleanup);
+        document.addEventListener("pointercancel", cleanup);
+      });
+    }
     wrap.appendChild(b);
   });
   const dl = $("scene-list"); dl.innerHTML = "";
@@ -518,6 +591,24 @@ function renderPhrases(){
   items.forEach(p=>{
     const card = document.createElement("div");
     card.className = "phrase";
+    card.dataset.id = p.id;
+    card.dataset.scene = p.scene;
+    if(!searching){
+      const handle = document.createElement("button");
+      handle.className = "drag-handle"; handle.type = "button";
+      handle.textContent = "⠿"; handle.title = "ドラッグで並べ替え";
+      handle.setAttribute("aria-label", "ドラッグで並べ替え");
+      handle.addEventListener("pointerdown", e=>{
+        e.stopPropagation();
+        startDrag(e, card, {
+          horizontal: false,
+          siblings: ()=>[...list.querySelectorAll(".phrase")].filter(x=>x.dataset.scene===p.scene),
+          onDrop: ordered=>{ savePhraseOrderFromDom(ordered); renderPhrases(); }
+        });
+      });
+      handle.onclick = e=>e.stopPropagation();
+      card.appendChild(handle);
+    }
     if(searching){
       const tag = document.createElement("span");
       tag.className = "scene-tag"; tag.textContent = p.scene;
@@ -529,33 +620,19 @@ function renderPhrases(){
     if(p.en){ const en = document.createElement("div"); en.className="en"; en.textContent = p.en; card.appendChild(en); }
     if(p.note){ const nt = document.createElement("div"); nt.className="note"; nt.textContent = p.note; card.appendChild(nt); }
     const tools = document.createElement("div"); tools.className="tools";
-    if(reorderMode){
-      const sameScene = phrases.filter(x=>x.scene===p.scene);
-      const idx = sameScene.indexOf(p);
-      const up = document.createElement("button"); up.type="button"; up.textContent="↑ 上へ";
-      up.disabled = idx === 0;
-      if(up.disabled) up.style.opacity = ".3";
-      up.onclick = e=>{ e.stopPropagation(); movePhrase(p, -1); };
-      const down = document.createElement("button"); down.type="button"; down.textContent="↓ 下へ";
-      down.disabled = idx === sameScene.length - 1;
-      if(down.disabled) down.style.opacity = ".3";
-      down.onclick = e=>{ e.stopPropagation(); movePhrase(p, 1); };
-      tools.appendChild(up); tools.appendChild(down);
-    }else{
-      const eb = document.createElement("button"); eb.type="button"; eb.textContent="編集";
-      eb.onclick = e=>{ e.stopPropagation(); openForm(p); };
-      const db = document.createElement("button"); db.type="button"; db.textContent="削除";
-      db.onclick = e=>{
-        e.stopPropagation();
-        if(confirm("このフレーズを削除しますか？")){
-          phrases = phrases.filter(x=>x.id!==p.id);
-          store.set("vt.phrases", phrases); renderScenes(); renderSceneOrder(); renderPhrases();
-        }
-      };
-      tools.appendChild(eb); tools.appendChild(db);
-    }
+    const eb = document.createElement("button"); eb.type="button"; eb.textContent="編集";
+    eb.onclick = e=>{ e.stopPropagation(); openForm(p); };
+    const db = document.createElement("button"); db.type="button"; db.textContent="削除";
+    db.onclick = e=>{
+      e.stopPropagation();
+      if(confirm("このフレーズを削除しますか？")){
+        phrases = phrases.filter(x=>x.id!==p.id);
+        store.set("vt.phrases", phrases); renderScenes(); renderPhrases();
+      }
+    };
+    tools.appendChild(eb); tools.appendChild(db);
     card.appendChild(tools);
-    card.onclick = ()=>{ if(!reorderMode) openShow(p); };
+    card.onclick = ()=>openShow(p);
     list.appendChild(card);
   });
 }
@@ -570,14 +647,6 @@ $("search-clear").onclick = ()=>{
   $("phrase-search").value = "";
   $("search-clear").style.display = "none";
   renderPhrases();
-};
-$("reorder-toggle").onclick = ()=>{
-  reorderMode = !reorderMode;
-  $("reorder-toggle").textContent = reorderMode ? "✓ 並べ替えを終了" : "⇅ 並べ替え";
-  $("reorder-toggle").classList.toggle("btn-gold", reorderMode);
-  $("reorder-toggle").classList.toggle("btn-ghost", !reorderMode);
-  $("reorder-hint").style.display = reorderMode ? "inline" : "none";
-  renderSceneOrder(); renderPhrases();
 };
 let currentShow = null;
 function openShow(p){
@@ -658,7 +727,7 @@ $("form-save").onclick = async ()=>{
   }
   store.set("vt.phrases", phrases);
   $("form").classList.remove("open"); editingId = null;
-  renderScenes(); renderSceneOrder(); renderPhrases();
+  renderScenes(); renderPhrases();
 };
 
 /* ---------- 持ち物チェックリスト ---------- */
