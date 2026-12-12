@@ -894,7 +894,48 @@ renderPackFilter(); renderPacking();
 
 /* ---------- 現在地の天気（GPS + Open-Meteo） ---------- */
 const HANOI = {lat:21.0285, lon:105.8542, name:"ハノイ（ベトナム）"};
-let wxMode = "gps"; // gps / hanoi
+let wxMode = "gps"; // gps / hanoi / estimate
+
+/* 旅程からの場所推定（2027-02-19〜23 ハノイ旅行）
+   GPSが取れないとき、現在時刻を旅程に照らして滞在場所を推定する。
+   時刻は各現地時間のオフセット付きで定義（日本 +09:00、ベトナム +07:00） */
+const WX_PLACES = {
+  okayama:{lat:34.6551, lon:133.9195, name:"岡山"},
+  kansai:{lat:34.4347, lon:135.2441, name:"関西空港"},
+  hanoi:{lat:21.0285, lon:105.8542, name:"ハノイ"},
+  halong:{lat:20.9101, lon:107.1839, name:"ハロン湾"},
+  ninhbinh:{lat:20.2506, lon:105.9745, name:"ニンビン"}
+};
+const WX_ITINERARY = [
+  // [開始時刻, 場所キー, 説明]
+  ["2027-02-19T00:00:00+09:00", "okayama",  "2/19 出発前（岡山）"],
+  ["2027-02-19T08:50:00+09:00", "kansai",   "2/19 関西空港へ移動中"],
+  ["2027-02-19T15:30:00+09:00", "hanoi",    "2/19 ハノイへ移動中"],
+  ["2027-02-19T19:15:00+07:00", "hanoi",    "2/19 ハノイ泊"],
+  ["2027-02-20T08:30:00+07:00", "halong",   "2/20 ハロン湾日帰りツアー"],
+  ["2027-02-20T20:30:00+07:00", "hanoi",    "2/20 夜 ハノイ帰着"],
+  ["2027-02-21T07:00:00+07:00", "ninhbinh", "2/21 ニンビン日帰りツアー"],
+  ["2027-02-21T19:30:00+07:00", "hanoi",    "2/21 夜 ハノイ帰着"],
+  ["2027-02-22T00:00:00+07:00", "hanoi",    "2/22 ハノイ市内観光"],
+  ["2027-02-22T21:30:00+07:00", "hanoi",    "2/22 夜 空港へ移動・深夜便待ち"],
+  ["2027-02-23T01:40:00+07:00", "kansai",   "2/23 関西空港へ移動中"],
+  ["2027-02-23T07:50:00+09:00", "kansai",   "2/23 関西空港着"],
+  ["2027-02-23T11:35:00+09:00", "okayama",  "2/23 岡山へ移動中"],
+  ["2027-02-23T15:45:00+09:00", "okayama",  "2/23 岡山帰着"]
+];
+const WX_TRIP_END = "2027-02-24T00:00:00+09:00";
+function wxEstimatePlace(now){
+  const t = (now || new Date()).getTime();
+  if(t < Date.parse(WX_ITINERARY[0][0]) || t >= Date.parse(WX_TRIP_END)){
+    return {lat:HANOI.lat, lon:HANOI.lon, name:"ハノイ", desc:"旅行期間外のためハノイを表示", outside:true};
+  }
+  let cur = WX_ITINERARY[0];
+  for(const seg of WX_ITINERARY){
+    if(t >= Date.parse(seg[0])) cur = seg; else break;
+  }
+  const p = WX_PLACES[cur[1]];
+  return {lat:p.lat, lon:p.lon, name:p.name, desc:cur[2], outside:false};
+}
 let wxLastPos = null;
 const WMO = {
   0:["☀️","快晴"],1:["🌤️","晴れ"],2:["⛅","晴れ時々くもり"],3:["☁️","くもり"],
@@ -922,7 +963,7 @@ async function wxPlaceName(lat, lon){
   }catch(e){}
   return "現在地（緯度 " + lat.toFixed(3) + "、経度 " + lon.toFixed(3) + "）";
 }
-async function wxFetch(lat, lon, placeName){
+async function wxFetch(lat, lon, placeName, banner){
   const url = "https://api.open-meteo.com/v1/forecast?latitude=" + lat + "&longitude=" + lon +
     "&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m" +
     "&hourly=precipitation_probability&daily=temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=2";
@@ -947,6 +988,7 @@ async function wxFetch(lat, lon, placeName){
   const hh = String(now.getHours()).padStart(2,"0"), mm = String(now.getMinutes()).padStart(2,"0");
   const item = (k,v)=>'<div class="wx-item"><div class="k">' + k + '</div><div class="v">' + v + "</div></div>";
   $("wx-body").innerHTML =
+    (banner ? '<div class="wx-note">' + banner + "</div>" : "") +
     '<div class="wx-place">📍 ' + wxEsc(placeName) + "</div>" +
     '<div class="wx-main"><div class="wx-icon">' + wmo[0] + '</div><div>' +
       '<div class="wx-cond">' + wmo[1] + "</div>" +
@@ -968,11 +1010,22 @@ async function wxLoadHanoi(note){
   try{ await wxFetch(HANOI.lat, HANOI.lon, HANOI.name); }
   catch(e){ wxSetStatus("天気を取得できませんでした。通信環境を確認して「天気を更新」を押してください。"); }
 }
+async function wxLoadEstimate(note){
+  wxMode = "estimate";
+  $("wx-toggle").textContent = "🇻🇳 ハノイの天気";
+  const est = wxEstimatePlace(new Date());
+  const label = est.outside
+    ? "ハノイ（旅行期間外のため）"
+    : "旅程からの推定：" + est.name + "（" + est.desc + "）";
+  wxSetStatus((note ? note + "<br>" : "") + wxEsc(label) + "の天気を取得しています…");
+  try{ await wxFetch(est.lat, est.lon, label, note || ""); }
+  catch(e){ wxSetStatus("天気を取得できませんでした。通信環境を確認して「天気を更新」を押してください。"); }
+}
 function wxLoadGps(){
   wxMode = "gps";
   $("wx-toggle").textContent = "🇻🇳 ハノイの天気";
   if(!("geolocation" in navigator)){
-    wxLoadHanoi("この端末では位置情報が使えません。代わりにハノイの天気を表示します。");
+    wxLoadEstimate("この端末では位置情報が使えません。旅程から場所を推定して天気を表示します。");
     return;
   }
   wxSetStatus("位置情報を取得しています…（許可を求められたら「許可」を選んでください）");
@@ -989,7 +1042,7 @@ function wxLoadGps(){
     const why = err && err.code === 1
       ? "位置情報が許可されませんでした。ブラウザ／端末の設定で位置情報を許可すると現在地の天気が見られます。"
       : "現在地を取得できませんでした。";
-    wxLoadHanoi(why + "代わりにハノイの天気を表示します。「天気を更新」で再試行できます。");
+    wxLoadEstimate(why + "旅程から場所を推定して天気を表示します。「天気を更新」でGPSを再試行できます。");
   }, {timeout:10000, maximumAge:300000});
 }
 $("wx-refresh").onclick = ()=>{ if(wxMode === "hanoi") wxLoadHanoi(); else wxLoadGps(); };
