@@ -116,6 +116,17 @@ nav{position:fixed;left:0;right:0;bottom:0;background:var(--bg2);
 nav button{flex:1;background:none;border:none;color:var(--on-bg-soft);
   font-size:1.1rem;font-weight:800;padding:16px 0 14px;cursor:pointer;font-family:inherit}
 nav button.active{color:var(--gold)}
+
+.wx-place{font-size:1.15rem;font-weight:800;color:var(--ink)}
+.wx-main{display:flex;align-items:center;gap:14px;margin:6px 0 4px}
+.wx-icon{font-size:3rem;line-height:1}
+.wx-cond{font-size:1.5rem;font-weight:800;line-height:1.3}
+.wx-temp{font-size:2.2rem;font-weight:800;line-height:1.2}
+.wx-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px 14px;margin-top:10px}
+.wx-item{background:#f4f6fb;border-radius:12px;padding:10px 12px}
+.wx-item .k{font-size:.85rem;font-weight:700;color:var(--ink-soft)}
+.wx-item .v{font-size:1.3rem;font-weight:800;color:var(--ink)}
+.wx-note{font-size:.95rem;font-weight:700;color:var(--ink-soft);line-height:1.6;margin-top:10px}
 .view{display:none}.view.active{display:block}
 </style>
 </head>
@@ -127,6 +138,16 @@ nav button.active{color:var(--gold)}
 <main>
   <!-- ===== 換算 ===== -->
   <section id="view-convert" class="view active">
+    <div class="card" id="wx-card">
+      <h2>🌤️ 現在地の天気</h2>
+      <div id="wx-body">
+        <div class="wx-note" id="wx-status">位置情報を取得しています…</div>
+      </div>
+      <div class="btn-row">
+        <button class="btn btn-gold" id="wx-refresh" type="button">🔄 天気を更新</button>
+        <button class="btn btn-ghost" id="wx-toggle" type="button">🇻🇳 ハノイの天気</button>
+      </div>
+    </div>
     <div class="card">
       <div class="dirrow">
         <button class="dirbtn active" id="dir-vnd" type="button">ドン → 円</button>
@@ -869,6 +890,111 @@ $("pack-restore").onclick = ()=>{
   }
 };
 renderPackFilter(); renderPacking();
+
+
+/* ---------- 現在地の天気（GPS + Open-Meteo） ---------- */
+const HANOI = {lat:21.0285, lon:105.8542, name:"ハノイ（ベトナム）"};
+let wxMode = "gps"; // gps / hanoi
+let wxLastPos = null;
+const WMO = {
+  0:["☀️","快晴"],1:["🌤️","晴れ"],2:["⛅","晴れ時々くもり"],3:["☁️","くもり"],
+  45:["🌫️","霧"],48:["🌫️","霧"],
+  51:["🌦️","小雨（霧雨）"],53:["🌦️","霧雨"],55:["🌧️","強い霧雨"],
+  56:["🌧️","着氷性の霧雨"],57:["🌧️","着氷性の霧雨"],
+  61:["🌦️","弱い雨"],63:["🌧️","雨"],65:["🌧️","強い雨"],
+  66:["🌧️","着氷性の雨"],67:["🌧️","着氷性の雨"],
+  71:["🌨️","弱い雪"],73:["🌨️","雪"],75:["❄️","強い雪"],77:["🌨️","雪粒"],
+  80:["🌦️","にわか雨"],81:["🌧️","にわか雨"],82:["⛈️","激しいにわか雨"],
+  85:["🌨️","にわか雪"],86:["🌨️","にわか雪"],
+  95:["⛈️","雷雨"],96:["⛈️","雷雨（ひょう）"],99:["⛈️","雷雨（ひょう）"]
+};
+function wxSetStatus(html){ $("wx-body").innerHTML = '<div class="wx-note">' + html + "</div>"; }
+function wxEsc(t){ return String(t).replace(/[&<>"']/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+async function wxPlaceName(lat, lon){
+  try{
+    const r = await fetch("https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=10&accept-language=ja&lat=" + lat + "&lon=" + lon);
+    const j = await r.json();
+    const a = j && j.address;
+    if(a){
+      const city = a.city || a.town || a.village || a.county || a.state || "";
+      if(city) return city + (a.country ? "（" + a.country + "）" : "");
+    }
+  }catch(e){}
+  return "現在地（緯度 " + lat.toFixed(3) + "、経度 " + lon.toFixed(3) + "）";
+}
+async function wxFetch(lat, lon, placeName){
+  const url = "https://api.open-meteo.com/v1/forecast?latitude=" + lat + "&longitude=" + lon +
+    "&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m" +
+    "&hourly=precipitation_probability&daily=temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=2";
+  const r = await fetch(url);
+  if(!r.ok) throw new Error("weather");
+  const j = await r.json();
+  const c = j.current;
+  if(!c) throw new Error("weather");
+  // 降水確率：現在時刻（現地時間）の時間帯の値
+  let precip = null;
+  if(j.hourly && j.hourly.time){
+    const hourKey = String(c.time).slice(0, 13); // "YYYY-MM-DDTHH"
+    let idx = j.hourly.time.findIndex(t=>String(t).slice(0,13) === hourKey);
+    if(idx < 0) idx = 0;
+    precip = j.hourly.precipitation_probability[idx];
+  }
+  const wmo = WMO[c.weather_code] || ["🌡️","天気コード " + c.weather_code];
+  const windMs = c.wind_speed_10m != null ? (c.wind_speed_10m / 3.6) : null;
+  const hi = j.daily && j.daily.temperature_2m_max ? j.daily.temperature_2m_max[0] : null;
+  const lo = j.daily && j.daily.temperature_2m_min ? j.daily.temperature_2m_min[0] : null;
+  const now = new Date();
+  const hh = String(now.getHours()).padStart(2,"0"), mm = String(now.getMinutes()).padStart(2,"0");
+  const item = (k,v)=>'<div class="wx-item"><div class="k">' + k + '</div><div class="v">' + v + "</div></div>";
+  $("wx-body").innerHTML =
+    '<div class="wx-place">📍 ' + wxEsc(placeName) + "</div>" +
+    '<div class="wx-main"><div class="wx-icon">' + wmo[0] + '</div><div>' +
+      '<div class="wx-cond">' + wmo[1] + "</div>" +
+      '<div class="wx-temp">' + Math.round(c.temperature_2m) + "℃</div>" +
+    "</div></div>" +
+    '<div class="wx-grid">' +
+      item("💧 湿度", Math.round(c.relative_humidity_2m) + "%") +
+      item("☔ 降水確率", precip == null ? "—" : Math.round(precip) + "%") +
+      item("🍃 風速", windMs == null ? "—" : windMs.toFixed(1) + " m/s") +
+      item("🌡️ 体感温度", Math.round(c.apparent_temperature) + "℃") +
+      (hi != null && lo != null ? item("🔺 今日の最高", Math.round(hi) + "℃") + item("🔻 今日の最低", Math.round(lo) + "℃") : "") +
+    "</div>" +
+    '<div class="wx-note">最終更新：' + hh + ":" + mm + "（Open-Meteo）</div>";
+}
+async function wxLoadHanoi(note){
+  wxMode = "hanoi";
+  $("wx-toggle").textContent = "📍 現在地の天気に戻る";
+  wxSetStatus((note ? note + "<br>" : "") + "ハノイの天気を取得しています…");
+  try{ await wxFetch(HANOI.lat, HANOI.lon, HANOI.name); }
+  catch(e){ wxSetStatus("天気を取得できませんでした。通信環境を確認して「天気を更新」を押してください。"); }
+}
+function wxLoadGps(){
+  wxMode = "gps";
+  $("wx-toggle").textContent = "🇻🇳 ハノイの天気";
+  if(!("geolocation" in navigator)){
+    wxLoadHanoi("この端末では位置情報が使えません。代わりにハノイの天気を表示します。");
+    return;
+  }
+  wxSetStatus("位置情報を取得しています…（許可を求められたら「許可」を選んでください）");
+  navigator.geolocation.getCurrentPosition(async pos=>{
+    wxLastPos = {lat:pos.coords.latitude, lon:pos.coords.longitude};
+    wxSetStatus("天気を取得しています…");
+    try{
+      const name = await wxPlaceName(wxLastPos.lat, wxLastPos.lon);
+      await wxFetch(wxLastPos.lat, wxLastPos.lon, name);
+    }catch(e){
+      wxSetStatus("天気を取得できませんでした。通信環境を確認して「天気を更新」を押してください。");
+    }
+  }, err=>{
+    const why = err && err.code === 1
+      ? "位置情報が許可されませんでした。ブラウザ／端末の設定で位置情報を許可すると現在地の天気が見られます。"
+      : "現在地を取得できませんでした。";
+    wxLoadHanoi(why + "代わりにハノイの天気を表示します。「天気を更新」で再試行できます。");
+  }, {timeout:10000, maximumAge:300000});
+}
+$("wx-refresh").onclick = ()=>{ if(wxMode === "hanoi") wxLoadHanoi(); else wxLoadGps(); };
+$("wx-toggle").onclick = ()=>{ if(wxMode === "hanoi") wxLoadGps(); else wxLoadHanoi(); };
+wxLoadGps();
 
 /* ---------- オフライン用 Service Worker ---------- */
 if("serviceWorker" in navigator){
