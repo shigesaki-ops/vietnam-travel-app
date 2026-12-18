@@ -290,7 +290,7 @@ nav button.active{color:var(--gold)}
 
 <script>
 "use strict";
-/* ---------- フレーズ初期データ（48件） ---------- */
+/* ---------- フレーズ初期データ（60件） ---------- */
 const STARTER = [
 ["基本","こんにちは","Xin chào","Hello",""],
 ["基本","ありがとうございます","Cảm ơn bạn","Thank you",""],
@@ -334,6 +334,18 @@ const STARTER = [
 ["マッサージ","肩と首を中心にお願いします","Tập trung vào vai và cổ, làm ơn","Please focus on my shoulders and neck",""],
 ["マッサージ","チップは含まれていますか？","Giá đã bao gồm tiền boa chưa?","Is the tip included?",""],
 ["マッサージ","ありがとう、とても気持ちよかったです","Cảm ơn bạn, rất dễ chịu","Thank you, that felt wonderful",""],
+["病院","病院に行きたいです","Tôi muốn đến bệnh viện","I want to go to a hospital",""],
+["病院","熱があります","Tôi bị sốt","I have a fever",""],
+["病院","お腹が痛いです","Tôi bị đau bụng","I have a stomachache",""],
+["病院","頭が痛いです","Tôi bị đau đầu","I have a headache",""],
+["病院","下痢をしています","Tôi bị tiêu chảy","I have diarrhea",""],
+["病院","吐き気がします","Tôi cảm thấy buồn nôn","I feel nauseous",""],
+["病院","アレルギーがあります","Tôi bị dị ứng","I have an allergy","アレルギーの薬名を見せながら"],
+["病院","持病があります","Tôi có bệnh mãn tính","I have a chronic condition",""],
+["病院","薬をください","Cho tôi thuốc","Medicine, please",""],
+["病院","旅行保険は使えますか？","Tôi có thể dùng bảo hiểm du lịch không?","Can I use my travel insurance?",""],
+["病院","救急車を呼んでください","Gọi xe cứu thương giúp tôi","Please call an ambulance",""],
+["病院","日本語が話せる人はいますか？","Có ai nói tiếng Nhật không?","Is there anyone who speaks Japanese?",""],
 ["緊急・その他","助けてください","Cứu tôi với!","Help!",""],
 ["緊急・その他","病院へ連れて行ってください","Đưa tôi đến bệnh viện","Take me to a hospital",""],
 ["緊急・その他","気分が悪いです","Tôi cảm thấy không khỏe","I feel sick",""],
@@ -341,7 +353,7 @@ const STARTER = [
 ["緊急・その他","日本大使館に連絡したいです","Tôi muốn liên lạc với Đại sứ quán Nhật Bản","I want to contact the Japanese Embassy",""],
 ["緊急・その他","わかりません","Tôi không hiểu","I don't understand",""]
 ];
-const SCENE_ORDER = ["基本","空港・移動","ホテル","食事","買い物","マッサージ","緊急・その他"];
+const SCENE_ORDER = ["基本","空港・移動","ホテル","食事","買い物","マッサージ","病院","緊急・その他"];
 
 /* ---------- 状態 ---------- */
 const store = {
@@ -352,27 +364,33 @@ let phrases = store.get("vt.phrases", null);
 if(!phrases){
   phrases = STARTER.map((a,i)=>({id:i+1, scene:a[0], ja:a[1], vi:a[2], en:a[3], note:a[4]}));
   store.set("vt.phrases", phrases);
-  store.set("vt.phrasesVersion", 2);
-}else if((store.get("vt.phrasesVersion", 1) || 1) < 2){
-  /* 既存端末向け：新シーン「マッサージ」の初期フレーズだけを追加する
+  store.set("vt.phrasesVersion", 3);
+}else if((store.get("vt.phrasesVersion", 1) || 1) < 3){
+  /* 既存端末向け：新シーン「マッサージ」「病院」の初期フレーズだけを追加する
      （ユーザーが削除・編集した既存フレーズはそのまま残す） */
   let nid = phrases.reduce((m,x)=>Math.max(m,x.id),0);
-  STARTER.filter(a=>a[0]==="マッサージ").forEach(a=>{
+  STARTER.filter(a=>a[0]==="マッサージ" || a[0]==="病院").forEach(a=>{
     if(!phrases.some(p=>p.scene===a[0] && p.ja===a[1])){
       phrases.push({id:++nid, scene:a[0], ja:a[1], vi:a[2], en:a[3], note:a[4]});
     }
   });
   store.set("vt.phrases", phrases);
-  store.set("vt.phrasesVersion", 2);
+  store.set("vt.phrasesVersion", 3);
 }
 let speechLang = store.get("vt.lang", "vi");
 let curScene = "すべて";
 let editingId = null;
 let sceneOrder = store.get("vt.sceneOrder", null); // シーン表示順（未設定なら初期順）
-if(Array.isArray(sceneOrder) && sceneOrder.length && !sceneOrder.includes("マッサージ")){
-  const i = sceneOrder.indexOf("緊急・その他");
-  if(i >= 0) sceneOrder.splice(i, 0, "マッサージ"); else sceneOrder.push("マッサージ");
-  store.set("vt.sceneOrder", sceneOrder);
+if(Array.isArray(sceneOrder) && sceneOrder.length){
+  let changed = false;
+  ["マッサージ","病院"].forEach(name=>{
+    if(!sceneOrder.includes(name)){
+      const i = sceneOrder.indexOf("緊急・その他");
+      if(i >= 0) sceneOrder.splice(i, 0, name); else sceneOrder.push(name);
+      changed = true;
+    }
+  });
+  if(changed) store.set("vt.sceneOrder", sceneOrder);
 }
 let searchQuery = "";
 
