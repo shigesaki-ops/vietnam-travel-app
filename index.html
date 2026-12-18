@@ -290,7 +290,7 @@ nav button.active{color:var(--gold)}
 
 <script>
 "use strict";
-/* ---------- フレーズ初期データ（Museアプリと同じ37件） ---------- */
+/* ---------- フレーズ初期データ（48件） ---------- */
 const STARTER = [
 ["基本","こんにちは","Xin chào","Hello",""],
 ["基本","ありがとうございます","Cảm ơn bạn","Thank you",""],
@@ -323,6 +323,17 @@ const STARTER = [
 ["買い物","見ているだけです","Tôi chỉ xem thôi","I'm just looking",""],
 ["買い物","袋をください","Cho tôi một cái túi","A bag, please",""],
 ["買い物","カードで払えますか？","Tôi trả bằng thẻ được không?","Can I pay by card?",""],
+["マッサージ","予約したいです","Tôi muốn đặt lịch","I'd like to make a reservation",""],
+["マッサージ","60分コースはいくらですか？","Gói 60 phút giá bao nhiêu?","How much is the 60-minute course?",""],
+["マッサージ","全身マッサージをお願いします","Cho tôi mát-xa toàn thân","A full-body massage, please",""],
+["マッサージ","足だけお願いします","Chỉ mát-xa chân thôi","Just my feet, please",""],
+["マッサージ","もっと強くしてください","Mạnh hơn một chút, làm ơn","A little stronger, please",""],
+["マッサージ","もっと弱くしてください","Nhẹ hơn một chút, làm ơn","A little gentler, please",""],
+["マッサージ","痛いです","Đau quá","That hurts",""],
+["マッサージ","そこが気持ちいいです","Chỗ đó rất dễ chịu","That spot feels good",""],
+["マッサージ","肩と首を中心にお願いします","Tập trung vào vai và cổ, làm ơn","Please focus on my shoulders and neck",""],
+["マッサージ","チップは含まれていますか？","Giá đã bao gồm tiền boa chưa?","Is the tip included?",""],
+["マッサージ","ありがとう、とても気持ちよかったです","Cảm ơn bạn, rất dễ chịu","Thank you, that felt wonderful",""],
 ["緊急・その他","助けてください","Cứu tôi với!","Help!",""],
 ["緊急・その他","病院へ連れて行ってください","Đưa tôi đến bệnh viện","Take me to a hospital",""],
 ["緊急・その他","気分が悪いです","Tôi cảm thấy không khỏe","I feel sick",""],
@@ -330,7 +341,7 @@ const STARTER = [
 ["緊急・その他","日本大使館に連絡したいです","Tôi muốn liên lạc với Đại sứ quán Nhật Bản","I want to contact the Japanese Embassy",""],
 ["緊急・その他","わかりません","Tôi không hiểu","I don't understand",""]
 ];
-const SCENE_ORDER = ["基本","空港・移動","ホテル","食事","買い物","緊急・その他"];
+const SCENE_ORDER = ["基本","空港・移動","ホテル","食事","買い物","マッサージ","緊急・その他"];
 
 /* ---------- 状態 ---------- */
 const store = {
@@ -341,11 +352,28 @@ let phrases = store.get("vt.phrases", null);
 if(!phrases){
   phrases = STARTER.map((a,i)=>({id:i+1, scene:a[0], ja:a[1], vi:a[2], en:a[3], note:a[4]}));
   store.set("vt.phrases", phrases);
+  store.set("vt.phrasesVersion", 2);
+}else if((store.get("vt.phrasesVersion", 1) || 1) < 2){
+  /* 既存端末向け：新シーン「マッサージ」の初期フレーズだけを追加する
+     （ユーザーが削除・編集した既存フレーズはそのまま残す） */
+  let nid = phrases.reduce((m,x)=>Math.max(m,x.id),0);
+  STARTER.filter(a=>a[0]==="マッサージ").forEach(a=>{
+    if(!phrases.some(p=>p.scene===a[0] && p.ja===a[1])){
+      phrases.push({id:++nid, scene:a[0], ja:a[1], vi:a[2], en:a[3], note:a[4]});
+    }
+  });
+  store.set("vt.phrases", phrases);
+  store.set("vt.phrasesVersion", 2);
 }
 let speechLang = store.get("vt.lang", "vi");
 let curScene = "すべて";
 let editingId = null;
 let sceneOrder = store.get("vt.sceneOrder", null); // シーン表示順（未設定なら初期順）
+if(Array.isArray(sceneOrder) && sceneOrder.length && !sceneOrder.includes("マッサージ")){
+  const i = sceneOrder.indexOf("緊急・その他");
+  if(i >= 0) sceneOrder.splice(i, 0, "マッサージ"); else sceneOrder.push("マッサージ");
+  store.set("vt.sceneOrder", sceneOrder);
+}
 let searchQuery = "";
 
 /* ---------- タブ ---------- */

@@ -1,4 +1,4 @@
-const CACHE = "vietnam-travel-app-v10";
+const CACHE = "vietnam-travel-app-v11";
 const ASSETS = ["./", "./index.html", "./manifest.webmanifest", "./icon.svg"];
 
 self.addEventListener("install", (e) => {
