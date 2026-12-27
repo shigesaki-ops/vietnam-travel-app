@@ -323,6 +323,20 @@ const STARTER = [
 ["買い物","見ているだけです","Tôi chỉ xem thôi","I'm just looking",""],
 ["買い物","袋をください","Cho tôi một cái túi","A bag, please",""],
 ["買い物","カードで払えますか？","Tôi trả bằng thẻ được không?","Can I pay by card?",""],
+["買い物","このコーヒー豆を200gで10袋ください","Cho tôi loại cà phê hạt này, mỗi túi 200 gram, 10 túi.","This coffee beans, 10 bags of 200 grams each, please.","数字を変えて使える"],
+["買い物","100gあたりいくらですか？","Bao nhiêu tiền một lạng?","How much per 100 grams?","lạng（ラン）は100gの単位。市場はこの単位が多い"],
+["買い物","1kgあたりいくらですか？","Một ký bao nhiêu tiền?","How much per kilogram?",""],
+["買い物","このナッツを500gください","Cho tôi 500 gram loại hạt này.","500 grams of these nuts, please.","指さしながら。数字を変えて使える"],
+["買い物","このドライフルーツを300gください","Cho tôi 300 gram trái cây sấy này.","300 grams of this dried fruit, please.","指さしながら。数字を変えて使える"],
+["買い物","試食できますか？","Tôi nếm thử được không?","Can I taste it?",""],
+["買い物","豆のままでください","Để nguyên hạt giúp tôi.","Whole beans, please.","コーヒー豆用"],
+["買い物","挽いてください","Xay giúp tôi.","Please grind it.","コーヒー豆用"],
+["買い物","小分けの袋に入れてください","Chia vào túi nhỏ giúp tôi.","Please split it into small bags.","お土産の小分け用"],
+["買い物","真空パックできますか？","Đóng gói hút chân không được không?","Can you vacuum-pack it?",""],
+["買い物","全部でいくらですか？","Tổng cộng bao nhiêu tiền?","How much in total?",""],
+["買い物","たくさん買うので安くしてください","Tôi mua nhiều, giảm giá cho tôi nhé.","I'm buying a lot, please give me a discount.",""],
+["買い物","もう少しおまけしてください","Cho thêm một chút được không?","Can you add a little extra?","量り売りの値引き交渉で定番"],
+["買い物","賞味期限はいつまでですか？","Hạn sử dụng đến khi nào?","When is the best-before date?",""],
 ["マッサージ","予約したいです","Tôi muốn đặt lịch","I'd like to make a reservation",""],
 ["マッサージ","60分コースはいくらですか？","Gói 60 phút giá bao nhiêu?","How much is the 60-minute course?",""],
 ["マッサージ","全身マッサージをお願いします","Cho tôi mát-xa toàn thân","A full-body massage, please",""],
@@ -364,18 +378,19 @@ let phrases = store.get("vt.phrases", null);
 if(!phrases){
   phrases = STARTER.map((a,i)=>({id:i+1, scene:a[0], ja:a[1], vi:a[2], en:a[3], note:a[4]}));
   store.set("vt.phrases", phrases);
-  store.set("vt.phrasesVersion", 3);
-}else if((store.get("vt.phrasesVersion", 1) || 1) < 3){
-  /* 既存端末向け：新シーン「マッサージ」「病院」の初期フレーズだけを追加する
+  store.set("vt.phrasesVersion", 4);
+}else if((store.get("vt.phrasesVersion", 1) || 1) < 4){
+  /* 既存端末向け：新シーン「マッサージ」「病院」と市場買い物フレーズだけを追加する
      （ユーザーが削除・編集した既存フレーズはそのまま残す） */
+  const MARKET = ["このコーヒー豆を200gで10袋ください","100gあたりいくらですか？","1kgあたりいくらですか？","このナッツを500gください","このドライフルーツを300gください","試食できますか？","豆のままでください","挽いてください","小分けの袋に入れてください","真空パックできますか？","全部でいくらですか？","たくさん買うので安くしてください","もう少しおまけしてください","賞味期限はいつまでですか？"];
   let nid = phrases.reduce((m,x)=>Math.max(m,x.id),0);
-  STARTER.filter(a=>a[0]==="マッサージ" || a[0]==="病院").forEach(a=>{
+  STARTER.filter(a=>a[0]==="マッサージ" || a[0]==="病院" || MARKET.includes(a[1])).forEach(a=>{
     if(!phrases.some(p=>p.scene===a[0] && p.ja===a[1])){
       phrases.push({id:++nid, scene:a[0], ja:a[1], vi:a[2], en:a[3], note:a[4]});
     }
   });
   store.set("vt.phrases", phrases);
-  store.set("vt.phrasesVersion", 3);
+  store.set("vt.phrasesVersion", 4);
 }
 let speechLang = store.get("vt.lang", "vi");
 let curScene = "すべて";
